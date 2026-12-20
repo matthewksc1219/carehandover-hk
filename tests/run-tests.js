@@ -1321,6 +1321,111 @@ ok(A.exportSingleElder(twoState, 'nope') === null && A.mergeSingleElder(twoState
     ok(langs.every(l=>typeof A.I18N[l][k]==='string' && A.I18N[l][k].length>0),
       'v2.3 string present all langs: '+k);
   });
+
+  // v2.7 family sharing stats
+  const shareState=A.defaultState();
+  shareState.elders=[{id:'elder1',name:'陳婆婆',archived:false},
+    {id:'elder2',name:'李伯伯',archived:false}];
+  shareState.activeElderId='elder1';
+  const mkEntry=(id,dt,from,elderId,todos,nextAppt)=>{
+    const e=A.blankEntry('daily');e.id=id;e.datetime=dt;e.from=from;
+    e.to='接手';e.elder='陳婆婆';e.elderId=elderId;e.todos=todos||'';
+    e.nextAppt=nextAppt||'';return e;};
+  shareState.entries=[
+    mkEntry('s1','2026-12-20T09:00','大女','elder1',
+      '✓ 買紙巾\n買尿片 @2026-12-25','2026-12-23 上午10點 示範醫院覆診'),
+    mkEntry('s2','2026-12-19T09:00','大女','elder1','✓ 覆診紙'),
+    mkEntry('s3','2026-12-14T09:00','細仔','elder1',''),
+    mkEntry('s4','2026-12-13T09:00','細仔','elder1',''),
+    mkEntry('s5','2026-12-20T10:00','外人','elder2','✓ 唔應該計')];
+  shareState.rosters={elder1:A.blankRoster(),elder2:A.blankRoster()};
+  shareState.rosters.elder1.mon.morning='大女';
+  shareState.rosters.elder1.tue.morning='大女';
+  shareState.rosters.elder1.wed.evening='細仔';
+  shareState.swaps=[{id:'sw1',elderId:'elder1',date:'2026-12-16',
+    shift:'evening',from:'細仔',to:'阿May',reason:''}];
+  const share7=A.familyShareStats(shareState,'elder1',7,'2026-12-20');
+  const byName={};share7.people.forEach(x=>{byName[x.name]=x;});
+  ok(share7.from==='2026-12-14'&&share7.to==='2026-12-20',
+    'share 7d window Mon-Sun dates');
+  ok(byName['大女']&&byName['大女'].handovers===2
+    &&byName['大女'].todosDone===2&&byName['大女'].rosterShifts===2,
+    'share counts handovers/todos/roster for 大女');
+  ok(byName['細仔']&&byName['細仔'].handovers===1
+    &&byName['細仔'].rosterShifts===0,
+    'share swap overrides roster person');
+  ok(byName['阿May']&&byName['阿May'].rosterShifts===1
+    &&byName['阿May'].handovers===0,'share swap receiver counted');
+  ok(!byName['外人'],'share other elder excluded');
+  ok(share7.people.map(x=>x.name).join('|')===
+    share7.people.map(x=>x.name).slice()
+      .sort((a,b)=>a.localeCompare(b)).join('|'),
+    'share sorted by name not by count (no ranking)');
+  const share30=A.familyShareStats(shareState,'elder1',30,'2026-12-20');
+  const by30={};share30.people.forEach(x=>{by30[x.name]=x;});
+  ok(by30['細仔'].handovers===2,'share 30d includes older handover');
+  ok(by30['大女'].rosterShifts>byName['大女'].rosterShifts,
+    'share 30d roster expands over more days');
+  ok(A.familyShareStats(A.defaultState(),'elder1',7,'2026-12-20')
+    .people.length===0,'share empty state no fake people');
+  ok(share7.totals.handovers===3&&share7.totals.todosDone===2,
+    'share totals');
+
+  // v2.7 calendar print data
+  const calPrint=A.calendarPrintData(shareState,'elder1','2026-12',
+    'zh-HK','2026-12-20');
+  ok(calPrint.elderName==='陳婆婆'&&calPrint.ym==='2026-12'
+    &&calPrint.weekdays.length===7,'cal print elder/month/weekdays');
+  ok(calPrint.cells.length%7===0,'cal print whole weeks');
+  const cell20=calPrint.cells.find(c=>c.date==='2026-12-20');
+  ok(cell20&&cell20.isToday&&cell20.marks.includes('交 1'),
+    'cal print today flagged with handover mark');
+  const cell23=calPrint.cells.find(c=>c.date==='2026-12-23');
+  ok(cell23&&cell23.marks.includes('診 1'),'cal print clinic mark');
+  const calPrintEn=A.calendarPrintData(shareState,'elder1','2026-12',
+    'en','2026-12-20');
+  ok(calPrintEn.cells.find(c=>c.date==='2026-12-20')
+    .marks.includes('H 1'),'cal print English marks');
+  ok(!JSON.stringify(calPrint).includes('買紙巾'),
+    'cal print counts only, no todo details');
+
+  // v2.7 gentle completeness
+  const compBlank=A.handoverCompleteness(A.blankEntry('daily'));
+  ok(!compBlank.complete
+    &&compBlank.items.map(x=>x.key).join(',')==='from,to,status,todos',
+    'completeness blank draft lists gentle items');
+  ok(compBlank.items.find(x=>x.key==='status').fields.length===5,
+    'completeness all status blank');
+  const compFull=A.blankEntry('daily');
+  compFull.from='大女';compFull.to='細仔';compFull.todos='買紙巾';
+  A.STATUS_KEYS.forEach(k=>{compFull[k]='good';});
+  ok(A.handoverCompleteness(compFull).complete,
+    'completeness filled draft complete');
+  compFull.sleep='na';
+  const compNa=A.handoverCompleteness(compFull);
+  ok(!compNa.complete&&compNa.items.length===1
+    &&compNa.items[0].fields.join(',')==='sleep',
+    'completeness not-observed pointed out only');
+  const persHide=A.defaultPersonalization();
+  persHide.status.sleep.show=false;
+  ok(A.handoverCompleteness(compFull,persHide).complete,
+    'completeness respects hidden status items');
+  ok(!('score' in compBlank)&&!('percent' in compBlank),
+    'completeness has no score');
+
+  ['shareTitle','shareNote','shareHandovers','shareRoster',
+   'shareTodosDone','shareNone','shareTodoNote','calPrintBtn',
+   'calPrintTitle','calPrintNote','completeTitle','completeNote',
+   'completeOk','completeTo','completeFrom','completeStatus',
+   'completeTodos','faq21q','faq21a'].forEach(k=>{
+    ok(langs.every(l=>typeof A.I18N[l][k]==='string'
+      &&A.I18N[l][k].length>0),'v2.7 string present all langs: '+k);
+  });
+  ok(A.I18N['zh-HK'].shareNote.includes('唔係排名'),
+    'share note says not a ranking');
+  ok(A.I18N['zh-HK'].completeNote.includes('照樣儲存'),
+    'completeness note says saving still allowed');
+
   console.log(`\n${pass}/${pass + fail} unit tests passed`);
   process.exit(fail ? 1 : 0);
 })();

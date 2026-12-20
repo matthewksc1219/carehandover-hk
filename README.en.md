@@ -1,4 +1,4 @@
-# CareHandover HK v2.6.0
+# CareHandover HK v2.7.0
 
 One clear page for family caregiver handover, visits and clinic appointments:
 who is handing over, how today went, medicine ticked off, what the next shift
@@ -43,6 +43,9 @@ Licence: MIT, see `LICENSE`.
 - **Calendar view (v2.6)**: History shows handovers, clinic/visit arrangements and to-dos due per day with text and counts, never colour alone; tap a day for that day's records.
 - **Clinic question templates (v2.6)**: medication, sleep, appetite, activity and visit-arrangement questions — tap to add without duplicates, save your own, not medical advice.
 - **Backup restore drill (v2.6)**: Settings previews a backup without writing anything, showing counts and testing the password; confirm to really restore.
+- **Family sharing at a glance (v2.7)**: the weekly/30-day summary shows each family member's handovers, roster shifts and to-dos done, sorted by name and never ranked — not for blaming anyone.
+- **Calendar printing (v2.7)**: one-tap A4 large-print calendar from History for the fridge, with H/C/T marks and today; counts only, no details.
+- **Gentle completeness hints (v2.7)**: while writing a handover, blank items are pointed out gently; saving is never blocked and nothing is scored.
 - **Data health check (v2.5)**: one tap in Settings checks orphan photos, duplicate handovers, expired recycle-bin items, old backups and storage, with fix guidance and no automatic deletion.
 - v1.2: compact QR, takeover confirmation, roster/appointment ICS export, learning centre and pilot pack, copy-as-template, print footer.
 - v1.4: on-device photo attachments (max 4 per sheet, compressed into IndexedDB, never uploaded or in QR/copied text, optional print thumbnails and encrypted-backup inclusion, deleted if browser data is cleared), appointment countdown with leaving-home checklist (not an official HA record), copy last week's swaps + roster templates (preview first), backup health reminder.
