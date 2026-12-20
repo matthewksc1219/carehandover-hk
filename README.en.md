@@ -1,4 +1,4 @@
-# CareHandover HK v1.7.0
+# CareHandover HK v1.8.0
 
 One clear page for family caregiver handover, visits and clinic appointments:
 who is handing over, how today went, medicine ticked off, what the next shift
@@ -43,4 +43,5 @@ Licence: MIT, see `LICENSE`.
 - v1.5: template personalisation (one-tap quick phrases, status item on/off and rename, default receiver/time), weekly charts (on-device bars + text version, statistics only, no scoring or diagnosis), encrypted one-elder backup (preview on import, never overwrites other elders), home quick-entry ordering.
 - v1.6: advanced history filters (keyword, date range, template, takeover confirmation, photos, open to-dos, with result count; hidden in Simple mode), monthly summary (week / 30-day switch, 30-day charts + text, statistics only), quick-phrase sharing (text/JSON export with phrases only, no elder data; preview and merge without duplicates), batch print selected sheets.
 - v1.7: handover tags (preset appointment / fall follow-up / medication / visit / important plus custom tags, filter History by tag, shown on the one-page sheet, high-contrast colours), appointment prep checklist template sharing (custom items, text/JSON export and merge import with no elder data, apply template to the countdown checklist), history CSV export (filtered results, no photos, privacy warning, BOM so Excel shows Chinese correctly).
+- v1.8: tag statistics in the week/month summary (bars plus text version, counts only, no diagnosis), large-print appointment checklist (A4 big tick boxes, extra-large elder name, date/place you fill in, privacy footer), CSV import check (read-only preview of new/duplicate rows, confirm before merging basic fields; no photos or full content — use an encrypted backup for a full restore).
 - v1.3: optional QR PIN protection (4–6 digit PIN encryption, honestly labelled as casual-scan protection only, not strong encryption), multiple elder profiles (add/rename/archive, automatic migration), shift swap records (roster marker, ICS uses swapped carer, weekly count).

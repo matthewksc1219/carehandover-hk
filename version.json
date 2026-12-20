@@ -1,10 +1,10 @@
 {
- "version": "1.7.0",
+ "version": "1.8.0",
  "released": "2026-12-20",
  "url": "https://github.com/matthewksc1219/carehandover-hk",
  "notes": {
-  "zh-Hant": "v1.7：交更標籤分類、覆診準備清單範本分享、歷史 CSV 匯出。",
-  "zh-Hans": "v1.7：交更标签分类、复诊准备清单范本分享、历史 CSV 导出。",
-  "en": "v1.7: handover tags, appointment prep checklist template sharing, history CSV export."
+  "zh-Hant": "v1.8：標籤統計入週／月摘要、覆診清單大字列印、CSV 匯入核對（只讀預覽先合併）。",
+  "zh-Hans": "v1.8：标签统计入周／月摘要、复诊清单大字列印、CSV 汇入核对（只读预览才合并）。",
+  "en": "v1.8: tag statistics in week/month summary, large-print appointment checklist, CSV import check (read-only preview before merge)."
  }
 }

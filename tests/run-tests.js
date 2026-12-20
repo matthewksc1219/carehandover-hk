@@ -464,6 +464,57 @@ ok(A.exportSingleElder(twoState, 'nope') === null && A.mergeSingleElder(twoState
   ok(csv.includes("'=陳婆婆"), 'csv formula injection guard');
   ok(csv.endsWith('\r\n') && !csv.includes('photo'), 'csv CRLF no photos');
   ok(A.entriesToCsv([],'en').includes('Date/time'), 'csv english headers');
+
+  // v1.8 tag statistics in week/month summary
+  const tagStatsList=[fe('s1','2026-12-20T09:00',{tags:['clinic','important']}),
+    fe('s2','2026-12-19T09:00',{tags:['clinic','自訂']}),
+    fe('s3','2026-11-25T09:00',{tags:['visit']})];
+  const tWeek=A.periodSummary(tagStatsList,7,'2026-12-20T12:00',[]);
+  ok(tWeek.tags[0].tag==='clinic' && tWeek.tags[0].count===2 && tWeek.tagMax===2, 'tag stats week counts sorted');
+  ok(!tWeek.tags.some(x=>x.tag==='visit'), 'tag stats week excludes older');
+  const tMonth=A.periodSummary(tagStatsList,30,'2026-12-20T12:00',[]);
+  ok(tMonth.tags.some(x=>x.tag==='visit'&&x.count===1) && tMonth.tags.some(x=>x.tag==='自訂'), 'tag stats month includes custom');
+  ok(A.periodSummary([],7,'2026-12-20').tags.length===0, 'tag stats empty no fake counts');
+
+  // v1.8 large-print prep checklist data
+  const prepEntry2=A.blankEntry('clinic'); prepEntry2.elder='陳婆婆';
+  prepEntry2.nextAppt='2026-12-23 10:00 示範醫院'; prepEntry2.apptPlace='內科門診';
+  prepEntry2.prep.slip=true; prepEntry2.prepItems=['輪椅']; prepEntry2.prepCustom={'輪椅':true};
+  const ppd=A.prepPrintData(prepEntry2,['輪椅','雨傘'],'zh-HK');
+  ok(ppd.elder==='陳婆婆' && ppd.date==='2026-12-23 10:00' && ppd.place==='內科門診', 'prep print elder/date/place');
+  ok(ppd.items.length===6 && ppd.items[0].checked===true && ppd.items[4].label==='輪椅' && ppd.items[4].checked===true, 'prep print items dedupe keeps ticks');
+  const ppd2=A.prepPrintData(null,['雨傘'],'en',{elder:'Mrs Chan',date:'2026-12-23',place:'Clinic'});
+  ok(ppd2.items.length===5 && ppd2.items[0].label.length>0 && ppd2.place==='Clinic', 'prep print overrides english');
+  ok(A.sanitizeEntry(prepEntry2).apptPlace==='內科門診', 'apptPlace kept in sanitize/backup');
+
+  // v1.8 CSV import check (read-only preview, merge basic fields only)
+  const csvRows=[fe('i1','2026-12-20T09:00',{tags:['clinic','important'],spirit:'good',appetite:'ok',
+      meds:{morning:'taken',noon:'not'},ackBy:'細仔',ackAt:'2026-12-20T18:00',from:'大女',to:'細仔',elder:'陳婆婆'}),
+    fe('i2','2026-12-19T09:00',{type:'clinic',tags:['自訂'],elder:'李伯伯'})];
+  const csvText=A.entriesToCsv(csvRows,'zh-HK');
+  const parsedCsv=A.parseHistoryCsv(csvText);
+  ok(!!parsedCsv && parsedCsv.entries.length===2 && parsedCsv.invalid===0, 'csv import parses own export');
+  ok(parsedCsv.entries[0].tags.join(',')==='clinic,important' && parsedCsv.entries[0].spirit==='good'
+    && parsedCsv.entries[0].meds.morning==='taken' && parsedCsv.entries[0].meds.noon==='not', 'csv import tags/status/meds');
+  ok(parsedCsv.entries[0].ackBy==='細仔' && parsedCsv.entries[0].ackAt==='2026-12-20T18:00', 'csv import ack parsed');
+  ok(parsedCsv.entries[1].type==='clinic' && parsedCsv.entries[1].tags[0]==='自訂', 'csv import template + custom tag');
+  const pvCsv=A.previewCsvImport(csvRows,parsedCsv);
+  ok(pvCsv.total===2 && pvCsv.newCount===0 && pvCsv.duplicateCount===2, 'csv preview all duplicate');
+  const pvCsv2=A.previewCsvImport([],parsedCsv);
+  ok(pvCsv2.newCount===2 && pvCsv2.duplicateCount===0, 'csv preview all new');
+  const mergedCsv=A.mergeCsvEntries(A.defaultState(),parsedCsv);
+  ok(mergedCsv.added===2 && mergedCsv.state.entries.length===2, 'csv merge adds new only');
+  ok(mergedCsv.state.elders.some(e=>e.name==='陳婆婆') && mergedCsv.state.entries.every(e=>e.elderId), 'csv merge assigns elder profiles');
+  const mergedCsv2=A.mergeCsvEntries(mergedCsv.state,parsedCsv);
+  ok(mergedCsv2.added===0 && mergedCsv2.state.entries.length===2, 'csv merge again no duplicates');
+  ok(A.parseHistoryCsv('a,b\n1,2')===null && A.parseHistoryCsv('')===null && A.parseHistoryCsv('\"unterminated')===null, 'csv import rejects junk');
+  const badCsv=A.parseHistoryCsv(csvText+'\"not-a-date\",\"\",\"日常交更\",\"\",\"\",\"\",\"\",\"\",\"\"\r\n');
+  ok(badCsv.invalid===1 && badCsv.entries.length===2, 'csv import invalid row skipped counted');
+  const enParsed=A.parseHistoryCsv(A.entriesToCsv(csvRows,'en'));
+  ok(!!enParsed && enParsed.entries[0].tags.includes('clinic') && enParsed.entries[0].spirit==='good', 'csv import english export roundtrip');
+  const cnParsed=A.parseHistoryCsv(A.entriesToCsv(csvRows,'zh-CN'));
+  ok(!!cnParsed && cnParsed.entries[0].tags.includes('important'), 'csv import simplified export roundtrip');
+  ok(A.parseCsv('\"a,\"\"b\"\"\",c\r\n1,2')[0][0]==='a,\"b\"', 'csv parser quoted commas/quotes');
   console.log(`\n${pass}/${pass + fail} unit tests passed`);
   process.exit(fail ? 1 : 0);
 })();
