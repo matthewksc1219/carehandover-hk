@@ -1,0 +1,36 @@
+# CareHandover HK v1.0.0
+
+One clear page for family caregiver handover, visits and clinic appointments:
+who is handing over, how today went, medicine ticked off, what the next shift
+should watch. Large-print A4 for the fridge, copy text into WhatsApp, or listen
+aloud. Works alongside CareMate HK and Elder Med Card.
+
+**Free, no ads, for everyone.** MIT open source. Pure front-end PWA: no account,
+no backend, no tracking. All data stays on your device (browser localStorage)
+and is **never uploaded**.
+
+> **Important:** this is a handover notebook only. It gives no medical advice,
+> does not judge conditions or medicines, and does not claim to sync with
+> eHealth or HA Go. Follow your doctor and pharmacist; call 999 in an emergency.
+> Carer Support Hotline: 182183 (24 hours).
+
+## How to use
+1. Open the app and pick a template: daily handover, before a visit, clinic escort.
+2. Fill in a little at a time: nickname, from/to, today's state, medicine ticks,
+   to-dos, watch-next-shift notes.
+3. Tap "Make one page": print A4 large print, copy the text to send yourself, or listen.
+
+## Features
+Three one-page templates, gentle state notes, medicine tick-off, one-tap
+print/copy/read-aloud, searchable history (advanced mode), import of CareMate /
+Elder Med Card backups (manual, not live sync), emergency contact card
+(182183 / 999, wallet-card print), simple + advanced modes, Traditional /
+Simplified Chinese + English, three font sizes, high contrast, reduced motion,
+offline PWA (first opening needs a network). Privacy: no upload, no external
+AI, no API keys collected, export warnings, nicknames suggested.
+
+Name candidates: CareHandover HK (adopted) / CareRelay HK / OnePage Care HK.
+Trademark checks not yet done. GitHub + GitHub Pages only, no Cloudflare.
+
+Tests: `node tests/run-tests.js`, `python3 tests/browser_test.py`, `python3 scripts/check.py`.
+Licence: MIT, see `LICENSE`.

@@ -1,0 +1,16 @@
+{
+  "name": "照顧者交更本 CareHandover HK",
+  "short_name": "交更本",
+  "lang": "zh-Hant-HK",
+  "start_url": "index.html",
+  "scope": ".",
+  "display": "standalone",
+  "background_color": "#fbf6ea",
+  "theme_color": "#14665a",
+  "description": "家庭照顧者交更、探訪、覆診一頁紙。資料只存本機，零上傳、無廣告。",
+  "icons": [
+    {"src": "assets/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "assets/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "assets/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}
