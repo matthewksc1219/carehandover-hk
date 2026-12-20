@@ -161,6 +161,44 @@ ok(parsedAppt.date === '2026-12-29' && parsedAppt.time === '10:00', 'appointment
   ok(langs.every(l=>typeof A.I18N[l][k]==='string' && A.I18N[l][k].length>0), 'v1.2 string present all langs: '+k);
 });
 
+
+// v1.3 multi-elder migration + filtering
+const legacy = {entries:[
+  {id:'a1',type:'daily',datetime:'2026-12-20T09:00',elder:'陳婆婆',from:'大女',to:'細仔'},
+  {id:'a2',type:'daily',datetime:'2026-12-20T10:00',elder:'李伯伯',from:'大女',to:'細仔'}],
+  card:{},customFields:[],roster:A.blankRoster()};
+legacy.roster.mon.morning='大女';
+const migrated = A.validateImport(JSON.parse(JSON.stringify(legacy)));
+ok(migrated.elders.length === 2, 'legacy migration creates elder profiles');
+ok(migrated.entries.every(e=>e.elderId), 'legacy entries get elderId, none lost');
+ok(A.entriesForElder(migrated, migrated.elders[0].id).length === 1, 'entries filtered per elder');
+ok(migrated.rosters[migrated.elders[0].id].mon.morning === '大女', 'legacy roster kept for first elder');
+const multiRt = A.validateImport(A.exportData(migrated));
+ok(multiRt.elders.length === 2 && multiRt.entries.length === 2, 'multi-elder backup roundtrip');
+ok(A.demoState('zh-HK').elders[0].name.includes('陳婆婆'), 'demo elder profile');
+ok(A.entriesForElder(A.demoState('zh-HK'),'elder1').length === 2, 'demo entries belong to elder1');
+
+// v1.3 shift swaps
+const swapRoster = A.blankRoster(); swapRoster.mon.morning='大女';
+const swapLabels = {roster:'輪值班表', morning:'早班', noon:'午班', evening:'晚班', swap:'換班'};
+const swaps = [{id:'s1',elderId:'elder1',date:'2026-12-21',shift:'morning',from:'大女',to:'細仔',reason:'返工'}];
+const swapIcs = A.buildRosterIcs(swapRoster, swapLabels, '2026-12-21', 1, swaps);
+ok(swapIcs.includes('細仔') && swapIcs.includes('換班'), 'roster ICS uses swapped carer');
+ok(!swapIcs.includes('DESCRIPTION:大女'), 'roster ICS swapped-out carer replaced');
+ok(A.sanitizeSwap({date:'21/12',shift:'morning',to:'x'}) === null, 'swap bad date rejected');
+ok(A.sanitizeSwap({date:'2026-12-21',shift:'bogus',to:'細仔'}).shift === 'morning', 'swap shift whitelisted');
+ok(A.weeklySummary([], undefined, swaps).swapCount === 0, 'weekly swap count excludes out-of-week');
+const todaySwap = [{id:'s2',elderId:'elder1',date:new Date().toISOString().slice(0,10),shift:'noon',from:'a',to:'b'}];
+ok(A.weeklySummary([], undefined, todaySwap).swapCount === 1, 'weekly swap count in week');
+const swapRt = A.validateImport(A.exportData(Object.assign(A.defaultState(),{entries:[],swaps:swaps})));
+ok(swapRt.swaps.length === 1 && swapRt.swaps[0].to === '細仔', 'swaps backup roundtrip');
+
+// v1.3 strings
+['elderManage','pinTitle','pinWrong','swapTitle','faq6q','faq7a'].forEach(k=>{
+  ok(langs.every(l=>typeof A.I18N[l][k]==='string' && A.I18N[l][k].length>0), 'v1.3 string present all langs: '+k);
+});
+ok(A.validPin('1234') && A.validPin('123456') && !A.validPin('123') && !A.validPin('12a4'), 'PIN format validation');
+
 // v1.1 encrypted backup (async)
 (async () => {
   const enc = await A.encryptBackup(A.exportData(demo), 'correct-horse-1');
@@ -174,6 +212,27 @@ ok(parsedAppt.date === '2026-12-29' && parsedAppt.time === '10:00', 'appointment
   let plainCaught = false;
   try { await A.decryptBackup({hello:1}, 'whatever1'); } catch (e) { plainCaught = true; }
   ok(plainCaught, 'non-encrypted file rejected by decrypt');
+  // v1.3 PIN QR
+  const pinPayload = A.encodeCompactForQr(demo.entries[0]);
+  const protectedPayload = await A.pinProtectPayload(pinPayload, '2468');
+  ok(!protectedPayload.includes('陳婆婆'), 'PIN ciphertext hides elder name');
+  ok(await A.pinUnprotectPayload(protectedPayload, '2468') === pinPayload, 'PIN roundtrip');
+  let pinWrongCaught = false;
+  try { await A.pinUnprotectPayload(protectedPayload, '9999'); } catch (e) { pinWrongCaught = true; }
+  ok(pinWrongCaught, 'wrong PIN rejected, no content');
+  const pinQr = await A.pinQrUrlForEntry(demo.entries[0], undefined, '2468', true);
+  ok(!!pinQr && !!A.qrEncode(pinQr.url), 'PIN compact QR fits capacity for demo sheet');
+  ok(pinQr.url.includes('#p='), 'PIN QR uses protected hash');
+  const pinPlain = await A.pinUnprotectPayload(pinQr.url.split('#p=')[1], '2468');
+  const pinDec = A.decodeEntryFromQr(pinPlain);
+  ok(!!pinDec && pinDec.elder === demo.entries[0].elder, 'PIN QR decodes after unlock');
+  const mini = A.blankEntry('daily'); mini.elder='陳婆婆'; mini.to='細仔';
+  const pinFull = await A.pinQrUrlForEntry(mini, undefined, '2468', false);
+  ok(!!pinFull && !!A.qrEncode(pinFull.url), 'PIN full QR fits for minimal sheet');
+  ok(await A.pinQrUrlForEntry(demo.entries[0], undefined, '2468', false) === null, 'PIN full QR too long returns null (honest)');
+  let badPinCaught = false;
+  try { await A.pinProtectPayload(pinPayload, '12'); } catch (e) { badPinCaught = true; }
+  ok(badPinCaught, 'short PIN rejected');
   console.log(`\n${pass}/${pass + fail} unit tests passed`);
   process.exit(fail ? 1 : 0);
 })();
