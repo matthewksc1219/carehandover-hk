@@ -1,10 +1,10 @@
 {
- "version": "2.5.0",
+ "version": "2.6.0",
  "released": "2026-12-20",
  "url": "https://github.com/matthewksc1219/carehandover-hk",
  "notes": {
-  "zh-Hant": "v2.5：覆診前一頁摘要（最近 30 日狀態趨勢／食藥剔率／跌倒不適紀錄／未完成待辦／可編輯想問醫生清單，大字列印複製，唔用 AI、唔係醫療建議）、搜尋最近關鍵字＋收藏（一撳重搜、可清除、只存裝置）、資料健康檢查（孤兒相片／重複交更單／過期回收站／備份太舊／儲存空間，逐項講點修、唔自動刪嘢）。",
-  "zh-Hans": "v2.5：复诊前一页摘要（最近 30 日状态趋势／服药勾选率／跌倒不适纪录／未完成待办／可编辑想问医生清单，大字列印复制，不用 AI、不是医疗建议）、搜寻最近关键字＋收藏（一按重搜、可清除、只存装置）、资料健康检查（孤儿相片／重复交更单／过期回收站／备份太旧／储存空间，逐项讲点修、不自动删东西）。",
-  "en": "v2.5: one-page summary before the clinic visit (last 30 days of status trends, medication tick rate, falls/discomfort records, open to-dos and an editable questions-for-the-doctor list; large-type print and copy, no AI, not medical advice); recent and saved searches (tap to search again, clear any time, device-only); data health check (orphan photos, duplicate handovers, expired recycle-bin items, old backups and storage, with fix guidance and no automatic deletion)."
+  "zh-Hant": "v2.6：月曆檢視（歷史頁一格一日顯示交更／覆診安排／待辦到期，文字數字唔淨靠顏色，一撳睇嗰日紀錄）、覆診問題範本庫（藥物／睡眠／食慾／活動／覆診安排五類，一撳加入想問醫生清單唔重複，可自訂儲存，唔係醫療建議）、備份還原演練（設定頁試還原只預覽唔寫入，講明交更單／長者／相片數量同密碼啱唔啱，確認先真還原）。",
+  "zh-Hans": "v2.6：月历检视（历史页一格一日显示交更／复诊安排／待办到期，文字数字不只靠颜色，一按看那日纪录）、复诊问题范本库（药物／睡眠／食欲／活动／复诊安排五类，一按加入想问医生清单不重复，可自订储存，不是医疗建议）、备份还原演练（设定页试还原只预览不写入，讲明交更单／长者／相片数量和密码对不对，确认先真还原）。",
+  "en": "v2.6: calendar view (History shows handovers, clinic/visit arrangements and to-dos due per day with text and counts, never colour alone; tap a day for that day's records); clinic question templates (medication, sleep, appetite, activity and visit arrangements — tap to add to your questions list without duplicates, save your own, not medical advice); backup restore drill (Settings previews a backup without writing anything, showing handover/elder/photo counts and whether the password works; confirm to really restore)."
  }
 }

@@ -1143,6 +1143,140 @@ ok(A.exportSingleElder(twoState, 'nope') === null && A.mergeSingleElder(twoState
   ok(dhClean.warnCount===0,'health clean state no warnings');
   ok(dhState.entries.length===2&&dhState.trash.length===1,
     'health check never deletes anything');
+
+  // v2.6 calendar month view
+  const calState=A.defaultState();
+  const mkCal=(id,dt,type,extra)=>Object.assign(A.blankEntry(type||'daily'),
+    {id:id,elder:'陳婆婆',elderId:'elder1',datetime:dt},extra||{});
+  calState.entries=[
+    mkCal('cal1','2026-12-20T09:00','daily',
+      {todos:'買紙巾 @2026-12-25\n✓ 已做嘢 @2026-12-20',
+       nextAppt:'2026-12-23 10:00 示範醫院覆診'}),
+    mkCal('cal2','2026-12-20T18:00','clinic',{}),
+    mkCal('cal3','2026-11-30T09:00','daily',{})];
+  const cal=A.calendarMonth(calState,'elder1','2026-12','2026-12-20');
+  ok(cal.cells.length%7===0&&cal.cells[0].date==='2026-11-30',
+    'calendar monday-first grid');
+  const calDay=d=>cal.cells.find(c=>c.date===d);
+  ok(calDay('2026-12-20').entryCount===2
+    &&calDay('2026-12-20').clinicCount===1
+    &&calDay('2026-12-20').isToday,
+    'calendar entry and clinic-type counts today');
+  ok(calDay('2026-12-23').clinicCount===1
+    &&calDay('2026-12-23').entryCount===0,
+    'calendar clinic arrangement on appointment day');
+  ok(calDay('2026-12-25').todoCount===1
+    &&calDay('2026-12-20').todoCount===0,
+    'calendar open todo due only, done excluded');
+  ok(cal.totals.entries===2&&cal.totals.clinic===2
+    &&cal.totals.todos===1,'calendar month totals in-month only');
+  ok(A.shiftYearMonth('2026-12',1)==='2027-01'
+    &&A.shiftYearMonth('2026-01',-1)==='2025-12',
+    'calendar shift month across year');
+  ok(A.calendarMonth(calState,'all','bad','2026-12-20').ym==='2026-12',
+    'calendar bad month falls back to today month');
+  ok(A.calendarMonth(calState,'nobody','2026-12','2026-12-20')
+    .totals.entries===0,'calendar elder filter');
+
+  // v2.6 question templates
+  ['zh-HK','zh-CN','en'].forEach(l=>{
+    const groups=A.questionTemplates(l);
+    ok(groups.length===5
+      &&groups.every(g=>g.label&&g.questions.length===3),
+      'question templates five categories: '+l);});
+  ok(A.questionTemplates('zh-HK').map(g=>g.cat).join(',')
+    ==='meds,sleep,appetite,activity,visit',
+    'question template categories order');
+  const qAdd=A.addQuestionToList('夜晚瞓得唔好，可以點改善？',
+    '漏食一劑應該點處理？');
+  ok(qAdd.added&&qAdd.text.split('\n').length===2,
+    'question template adds to list');
+  ok(!A.addQuestionToList(qAdd.text,'漏食一劑應該點處理？').added,
+    'question template duplicate skipped');
+  const qFull=Array.from({length:20},(_,i)=>'問題'+i).join('\n');
+  ok(A.addQuestionToList(qFull,'新問題').reason==='full',
+    'question list cap 20');
+  let customTpl=A.addCustomQuestionTemplate([],'  我想問嘅問題  ','custom');
+  ok(customTpl.added&&customTpl.list[0].text==='我想問嘅問題',
+    'custom question template saved trimmed');
+  ok(!A.addCustomQuestionTemplate(customTpl.list,'我想問嘅問題').added,
+    'custom question template duplicate skipped');
+  ok(A.removeCustomQuestionTemplate(customTpl.list,'我想問嘅問題').length===0,
+    'custom question template removed');
+  ok(A.sanitizeCustomQuestionTemplates(
+    [{text:'好問題',cat:'evil'},'字串範本',{text:'好問題'},42,null])
+    .length===2,'custom templates sanitize dedupe garbage');
+  const tplState=A.defaultState();
+  tplState.customQuestionTemplates=customTpl.list;
+  const tplRt=A.validateImport(A.exportData(tplState));
+  ok(tplRt.customQuestionTemplates.length===1,
+    'custom templates full backup roundtrip');
+  const tplSingle=A.exportSingleElder(tplState,'elder1');
+  ok(tplSingle.customQuestionTemplates.length===1,
+    'custom templates single-elder export');
+  const tplOld=A.validateImport({entries:[]});
+  ok(Array.isArray(tplOld.customQuestionTemplates)
+    &&tplOld.customQuestionTemplates.length===0,
+    'old backup without templates compatible');
+
+  // v2.6 restore drill preview (no writing)
+  const drillState=A.defaultState();
+  drillState.entries=[mkCal('dr1','2026-12-20T09:00')];
+  drillState.trash=[{entry:mkCal('dr2','2026-12-19T09:00'),
+    deletedAt:'2026-12-20T10:00:00.000Z'}];
+  const drillObj=A.exportData(drillState);
+  drillObj.photos=[{id:'ph1',entryId:'dr1',size:100,createdAt:'2026-12-20'},
+    {bad:true}];
+  const drillPv=A.backupPreview(drillObj);
+  ok(drillPv.kind==='full'&&drillPv.entries===1&&drillPv.elders===1
+    &&drillPv.photos===1&&drillPv.trash===1,
+    'restore preview full counts valid photos only');
+  ok(A.backupPreview({nope:1})===null
+    &&A.backupPreview(null)===null,'restore preview rejects garbage');
+  ok(A.backupPreview({encrypted:true,salt:'x'}).kind==='encrypted',
+    'restore preview encrypted marker');
+  const drillSingle=A.exportSingleElder(drillState,'elder1');
+  const drillSinglePv=A.backupPreview(drillSingle);
+  ok(drillSinglePv.kind==='single-elder'&&drillSinglePv.entries===1,
+    'restore preview single-elder counts');
+  const drillPlain=await A.inspectBackupText(JSON.stringify(drillObj),'');
+  ok(drillPlain.ok&&!drillPlain.encrypted
+    &&drillPlain.preview.entries===1,'inspect plain backup ok');
+  const drillEnc=await A.encryptBackup(drillObj,'drill-pass-123');
+  const drillNeed=await A.inspectBackupText(JSON.stringify(drillEnc),'');
+  ok(!drillNeed.ok&&drillNeed.error==='need-password',
+    'inspect encrypted needs password');
+  const drillWrong=await A.inspectBackupText(
+    JSON.stringify(drillEnc),'wrong-pass-123');
+  ok(!drillWrong.ok&&drillWrong.error==='wrong-password'
+    &&drillWrong.passwordOk===false,'inspect wrong password rejected');
+  const drillOk=await A.inspectBackupText(
+    JSON.stringify(drillEnc),'drill-pass-123');
+  ok(drillOk.ok&&drillOk.passwordOk===true
+    &&drillOk.preview.entries===1,'inspect encrypted correct password');
+  const drillBad=await A.inspectBackupText('not json','');
+  ok(!drillBad.ok&&drillBad.error==='invalid',
+    'inspect garbage invalid');
+  ok(drillState.entries.length===1,
+    'restore drill preview never writes');
+
+  ['calTitle','calNote','calPrev','calNext','calThisMonth','calEntryMark',
+   'calClinicMark','calTodoMark','calEntryCount','calClinicCount',
+   'calTodoCount','calCellLabel','calSelectedDay','calNoRecord',
+   'calClearDay','calTodayMark','qTplTitle','qTplNote','qTplCatMeds',
+   'qTplCatSleep','qTplCatAppetite','qTplCatActivity','qTplCatVisit',
+   'qTplCatCustom','qTplMedsList','qTplSleepList','qTplAppetiteList',
+   'qTplActivityList','qTplVisitList','qTplAdd','qTplAdded','qTplAlready',
+   'qTplFull','qTplCustomPh','qTplCustomAdd','qTplCustomNone','qTplRemove',
+   'restoreTitle','restoreNote','restorePick','restorePw',
+   'restorePreviewTitle','restoreCounts','restoreElders','restoreExportedAt',
+   'restoreEncryptedOk','restorePlain','restoreNeedPw','restoreWrongPw',
+   'restoreInvalid','restoreConfirm','restoreCancelNote','restoreSingle',
+   'restoreFull','restoreCurrent','faq20q','faq20a'].forEach(k=>{
+    ok(langs.every(l=>typeof A.I18N[l][k]==='string' && A.I18N[l][k].length>0),
+      'v2.6 string present all langs: '+k);
+  });
+
   ['clinicSumBtn','clinicSumTitle','clinicSumNote','clinicSumRange',
    'clinicSumCount','clinicSumStatus','clinicSumTrend','clinicSumMeds',
    'clinicSumIncidents','clinicSumNoIncident','clinicSumIncidentMore',
