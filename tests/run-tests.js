@@ -431,6 +431,39 @@ ok(A.exportSingleElder(twoState, 'nope') === null && A.mergeSingleElder(twoState
   const mergedPh = A.mergePhrases(pers, {todos:['買紙巾','買餸'], watch:['夜晚陪']});
   ok(mergedPh.phrases.todos.length === 2 && mergedPh.phrases.watch.length === 1, 'phrase merge no duplicates');
   ok(A.parsePhrases({nope:1}) === null && A.parsePhrasesText('') === null, 'phrase import rejects junk');
+
+  // v1.7 tags
+  ok(A.TAG_KEYS.join(',') === 'clinic,fall,meds,visit,important', 'preset tags');
+  ok(A.sanitizeTags([' clinic ','clinic','自訂','']).join(',') === 'clinic,自訂', 'tags dedupe trim');
+  ok(A.toggleTag(['clinic'],'important').includes('important') && !A.toggleTag(['clinic'],'clinic').includes('clinic'), 'tag toggle on/off');
+  const tagList=[fe('t1','2026-12-20T09:00',{tags:['clinic','important']}),fe('t2','2026-12-19T09:00',{tags:['visit']})];
+  ok(A.filterEntries(tagList,{tag:'clinic'}).length===1 && A.filterEntries(tagList,{tag:'all'}).length===2, 'filter by tag');
+  ok(A.sheetLines(tagList[0],'zh-HK').join(' ').includes('覆診'), 'sheet shows tags');
+  const tagRt=A.validateImport(A.exportData(Object.assign(A.demoState('zh-HK'),{customTags:['物理治療'],prepItems:['輪椅']})));
+  ok(tagRt.customTags.includes('物理治療') && tagRt.prepItems.includes('輪椅'), 'backup keeps custom tags + prep items');
+  ok(tagRt.entries[0].tags.includes('important'), 'backup keeps entry tags');
+
+  // v1.7 prep checklist template sharing
+  const prepExp=A.exportPrepTemplate(['輪椅','雨傘','輪椅']);
+  ok(prepExp.kind==='prep-checklist' && prepExp.items.length===2 && !JSON.stringify(prepExp).includes('陳婆婆'), 'prep export dedupe no elder data');
+  ok(A.parsePrepTemplate(prepExp).join(',')==='輪椅,雨傘', 'prep json roundtrip');
+  ok(A.parsePrepTemplateText(A.prepTemplateToText(['輪椅','雨傘'])).join(',')==='輪椅,雨傘', 'prep text roundtrip');
+  const ppv=A.previewPrepMerge(['輪椅'],['輪椅','藥袋']);
+  ok(ppv.total===2 && ppv.added===1, 'prep merge preview');
+  ok(A.mergePrepItems(['輪椅'],['輪椅','藥袋']).join(',')==='輪椅,藥袋', 'prep merge no duplicates');
+  ok(A.parsePrepTemplate({nope:1})===null && A.parsePrepTemplateText('')===null, 'prep import rejects junk');
+  const prepEntry=A.blankEntry('clinic'); prepEntry.prepCustom={'輪椅':true};
+  A.applyPrepTemplate(prepEntry,['輪椅','雨傘']);
+  ok(prepEntry.prepItems.length===2 && prepEntry.prepCustom['輪椅']===true && prepEntry.prepCustom['雨傘']===false, 'apply prep template keeps ticks');
+
+  // v1.7 CSV export
+  const csv=A.entriesToCsv([Object.assign(fe('c1','2026-12-20T09:00',{tags:['clinic'],spirit:'good',meds:{morning:'taken'},ackBy:'細仔',elder:'=陳婆婆, "婆"'}),{})],'zh-HK');
+  ok(csv.charCodeAt(0)===0xFEFF, 'csv BOM for Excel Chinese');
+  ok(csv.includes('日期時間') && csv.includes('長者稱呼') && csv.includes('覆診'), 'csv headers + tag label');
+  ok(csv.includes('""婆""'), 'csv quote escaping');
+  ok(csv.includes("'=陳婆婆"), 'csv formula injection guard');
+  ok(csv.endsWith('\r\n') && !csv.includes('photo'), 'csv CRLF no photos');
+  ok(A.entriesToCsv([],'en').includes('Date/time'), 'csv english headers');
   console.log(`\n${pass}/${pass + fail} unit tests passed`);
   process.exit(fail ? 1 : 0);
 })();
