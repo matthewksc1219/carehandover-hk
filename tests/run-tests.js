@@ -259,6 +259,74 @@ ok(A.backupHealth('2026-12-15', '2026-12-20').level === 'ok', 'backup health ok'
   ok(langs.every(l=>typeof A.I18N[l][k]==='string' && A.I18N[l][k].length>0), 'v1.4 string present all langs: '+k);
 });
 
+
+// v1.5 template personalisation
+const pers = A.sanitizePersonalization({phrases:{todos:[' 買紙巾 ','買紙巾',''],watch:['夜晚陪去廁所']},
+  status:{spirit:{show:false,label:'精神狀態'},sleep:{show:true,label:'  '}},
+  defaultTo:'細仔',defaultTime:'18:30'});
+ok(pers.phrases.todos.length === 2 && pers.phrases.watch[0] === '夜晚陪去廁所', 'phrases sanitized');
+ok(!A.visibleStatusKeys(pers).includes('spirit') && A.visibleStatusKeys(pers).length === 4, 'hidden status item excluded');
+ok(A.statusLabel(pers,'spirit','精神') === '精神狀態' && A.statusLabel(pers,'sleep','睡眠') === '睡眠', 'status rename + fallback');
+ok(A.insertPhrase('', '買紙巾') === '買紙巾', 'phrase insert into empty');
+ok(A.insertPhrase('買藥', '買紙巾') === '買藥\n買紙巾', 'phrase insert appends line');
+ok(A.insertPhrase('買紙巾', '買紙巾') === '買紙巾', 'phrase insert no duplicate');
+const draftD = A.blankEntry('daily'); draftD.datetime = '2026-12-20T09:00';
+A.applyTemplateDefaults(draftD, pers);
+ok(draftD.to === '細仔' && draftD.datetime === '2026-12-20T18:30', 'template defaults receiver + time');
+ok(A.sanitizePersonalization({defaultTime:'99:99'}).defaultTime === '', 'bad default time rejected');
+const persRt = A.validateImport(A.exportData(Object.assign(A.defaultState(), {personalization:pers, quickOrder:['learn','write']})));
+ok(persRt.personalization.phrases.todos.length === 2 && persRt.personalization.defaultTo === '細仔', 'personalisation backup roundtrip');
+ok(persRt.quickOrder.join(',') === 'learn,write,roster,history', 'quick order sanitized + backup roundtrip');
+ok(A.moveQuick(A.QUICK_KEYS,'write',1)[0] === 'roster' && A.moveQuick(A.QUICK_KEYS,'write',-1)[0] === 'write', 'quick move up/down bounds');
+ok(A.sheetLines(Object.assign(A.blankEntry('daily'),{elder:'陳婆婆',spirit:'good'}),'zh-HK',pers).join(' ').includes('精神狀態'), 'sheet uses renamed status label');
+
+// v1.5 weekly chart data
+const chartEntries = [
+  {datetime:'2026-12-20T09:00', spirit:'good', meds:{morning:'taken',noon:'not'}},
+  {datetime:'2026-12-20T18:00', spirit:'ok', meds:{morning:'taken'}},
+  {datetime:'2026-12-14T09:00', spirit:'low', meds:{morning:'taken'}},
+  {datetime:'2026-12-01T09:00', spirit:'good', meds:{morning:'taken'}}];
+const chart = A.weeklyChartData(chartEntries, '2026-12-20');
+ok(chart.days.length === 7 && chart.days[6].date === '2026-12-20' && chart.days[6].count === 2, 'chart daily counts last 7 days');
+ok(chart.days[0].count === 1 && chart.count === 3, 'chart excludes older than 7 days');
+ok(chart.days[6].rate === 67 && chart.maxCount === 2, 'chart medication tick rate + max');
+ok(chart.status.spirit.good === 1 && chart.status.spirit.ok === 1 && chart.status.spirit.low === 1, 'chart status distribution');
+ok(A.weeklyChartData([], '2026-12-20').rate === null, 'chart empty rate null, no fake score');
+
+// v1.5 single-elder backup
+const twoState = A.defaultState();
+twoState.elders = [{id:'elderA',name:'陳婆婆',archived:false},{id:'elderB',name:'李伯伯',archived:false}];
+twoState.activeElderId = 'elderA';
+twoState.rosters = {elderA:A.blankRoster(), elderB:A.blankRoster()};
+twoState.rosters.elderA.mon.morning = '大女'; twoState.rosters.elderB.mon.morning = '細仔';
+const eA = A.blankEntry('daily'); eA.id='entryA'; eA.elder='陳婆婆'; eA.elderId='elderA'; eA.watch='A注意';
+const eB = A.blankEntry('daily'); eB.id='entryB'; eB.elder='李伯伯'; eB.elderId='elderB'; eB.watch='B注意';
+twoState.entries = [eA, eB];
+twoState.swaps = [{id:'swapA',elderId:'elderA',date:'2026-12-21',shift:'morning',from:'大女',to:'細仔',reason:'',createdAt:''},
+                 {id:'swapB',elderId:'elderB',date:'2026-12-21',shift:'noon',from:'細仔',to:'大女',reason:'',createdAt:''}];
+const single = A.exportSingleElder(twoState, 'elderA');
+ok(single && single.kind === 'single-elder' && single.entries.length === 1 && single.entries[0].id === 'entryA', 'single export only chosen elder entries');
+ok(!JSON.stringify(single).includes('李伯伯') && !JSON.stringify(single).includes('B注意'), 'single export contains no other elder data');
+ok(single.swaps.length === 1 && single.roster.mon.morning === '大女', 'single export roster + swaps');
+ok(A.validateImport(single) === null, 'single file cannot overwrite-all via normal import');
+ok(A.previewSingleElder(single).entries === 1 && A.previewSingleElder({kind:'x'}) === null, 'single preview counts + rejects bad');
+const onlyB = A.defaultState();
+onlyB.elders = [{id:'elderB',name:'李伯伯',archived:false}]; onlyB.activeElderId='elderB';
+onlyB.rosters = {elderB:A.blankRoster()}; onlyB.rosters.elderB.mon.morning='細仔';
+onlyB.entries = [JSON.parse(JSON.stringify(eB))];
+const merged = A.mergeSingleElder(onlyB, single);
+ok(merged && merged.state.elders.length === 2 && merged.state.entries.length === 2, 'single merge adds elder');
+ok(merged.state.entries.find(e=>e.id==='entryB').watch === 'B注意'
+   && merged.state.rosters.elderB.mon.morning === '細仔', 'single merge leaves other elder untouched');
+const mergedAgain = A.mergeSingleElder(merged.state, single);
+ok(mergedAgain.state.entries.length === 2 && mergedAgain.state.swaps.length === 1, 'single merge idempotent, no duplicates');
+ok(A.exportSingleElder(twoState, 'nope') === null && A.mergeSingleElder(twoState, {kind:'single-elder'}) === null, 'single bad input rejected');
+
+// v1.5 strings
+['persTitle','phraseTodos','statusCustomize','defaultTo','quickTitle','chartTitle','singleTitle','singleNote','faq9q','faq9a'].forEach(k=>{
+  ok(langs.every(l=>typeof A.I18N[l][k]==='string' && A.I18N[l][k].length>0), 'v1.5 string present all langs: '+k);
+});
+
 // v1.1 encrypted backup (async)
 (async () => {
   const enc = await A.encryptBackup(A.exportData(demo), 'correct-horse-1');
@@ -308,6 +376,10 @@ ok(A.backupHealth('2026-12-15', '2026-12-20').level === 'ok', 'backup health ok'
   ok(!JSON.stringify(encPhotos).includes('藥袋'), 'encrypted backup with photos hides names');
   const backPhotos = await A.decryptBackup(encPhotos, 'correct-horse-1');
   ok(backPhotos.photos.length === 1 && backPhotos.photos[0].id === 'ph1', 'encrypted photo backup roundtrip');
+  const encSingle = await A.encryptBackup(single, 'correct-horse-1');
+  ok(!JSON.stringify(encSingle).includes('陳婆婆'), 'single encrypted backup hides elder name');
+  const backSingle = await A.decryptBackup(encSingle, 'correct-horse-1');
+  ok(A.previewSingleElder(backSingle).elder.name === '陳婆婆', 'single encrypted roundtrip + preview');
   console.log(`\n${pass}/${pass + fail} unit tests passed`);
   process.exit(fail ? 1 : 0);
 })();
