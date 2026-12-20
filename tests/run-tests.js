@@ -515,6 +515,72 @@ ok(A.exportSingleElder(twoState, 'nope') === null && A.mergeSingleElder(twoState
   const cnParsed=A.parseHistoryCsv(A.entriesToCsv(csvRows,'zh-CN'));
   ok(!!cnParsed && cnParsed.entries[0].tags.includes('important'), 'csv import simplified export roundtrip');
   ok(A.parseCsv('\"a,\"\"b\"\"\",c\r\n1,2')[0][0]==='a,\"b\"', 'csv parser quoted commas/quotes');
+
+  // v1.9 summary tag drill-down filter parameters
+  const drill7=A.summaryTagFilter('clinic',7,'2026-12-20T12:00');
+  ok(drill7.tag==='clinic' && drill7.from==='2026-12-14' && drill7.to==='2026-12-20', 'drill filter week range');
+  const drill30=A.summaryTagFilter('自訂標籤',30,'2026-12-20T12:00');
+  ok(drill30.days===30 && drill30.from==='2026-11-21' && drill30.to==='2026-12-20', 'drill filter month range');
+  ok(A.summaryTagFilter(' clinic ',99,'2026-01-05T12:00').from==='2025-12-30', 'drill filter trims + year boundary + bad days fallback');
+  const drillList=[fe('d1','2026-12-20T09:00',{tags:['clinic']}),
+    fe('d2','2026-12-13T09:00',{tags:['clinic']}),
+    fe('d3','2026-12-20T10:00',{tags:['visit']})];
+  ok(A.filterEntries(drillList,{tag:drill7.tag,from:drill7.from,to:drill7.to}).length===1, 'drill filter applies to history');
+
+  // v1.9 appointment checklist QR (compact, optional PIN, no other elder data)
+  const prepData={elder:'陳婆婆',date:'2026-12-23 10:00',place:'示範醫院內科',
+    items:[{label:'覆診紙',checked:true},{label:'藥袋',checked:false},{label:'輪椅',checked:false}]};
+  const prepQr=A.prepQrForData(prepData);
+  ok(!!prepQr && prepQr.truncated===false && !!A.qrEncode(prepQr.url), 'prep QR fits capacity');
+  const prepDec=A.decodePrepFromQr(prepQr.url.split('#c=')[1]);
+  ok(prepDec.elder==='陳婆婆' && prepDec.date==='2026-12-23 10:00' && prepDec.place==='示範醫院內科', 'prep QR elder/date/place roundtrip');
+  ok(prepDec.items.length===3 && prepDec.items[0].checked===true && prepDec.items[1].checked===false, 'prep QR items + ticks roundtrip');
+  ok(!prepQr.url.includes('李伯伯') && A.decodePrepFromQr('AAAA')===null && A.decodePrepFromQr('')===null, 'prep QR no other elder + junk rejected');
+  const prepPinQr=await A.pinQrUrlForPrep(prepData,undefined,'2468');
+  ok(!!prepPinQr && prepPinQr.url.includes('#q=') && !!A.qrEncode(prepPinQr.url), 'prep QR PIN fits');
+  const prepPlain=await A.pinUnprotectPayload(prepPinQr.url.split('#q=')[1],'2468');
+  ok(A.decodePrepFromQr(prepPlain).items.length===3, 'prep QR PIN roundtrip');
+  let prepWrongPin=false;
+  try{await A.pinUnprotectPayload(prepPinQr.url.split('#q=')[1],'9999');}catch(e){prepWrongPin=true;}
+  ok(prepWrongPin, 'prep QR wrong PIN rejected, no content');
+  const longPrep={elder:'陳婆婆',date:'2026-12-23 10:00',place:'示範醫院'.repeat(20),
+    items:Array.from({length:20},(_,i)=>({label:'出門要帶嘅物品項目編號'+i+'長長嘅名稱說明',checked:false}))};
+  const longPrepQr=A.prepQrForData(longPrep);
+  ok(longPrepQr===null || longPrepQr.truncated===true, 'prep QR oversize truncated or honest null');
+  const hugePrep={elder:'陳婆婆',date:'2026-12-23',place:'x'.repeat(200),
+    items:Array.from({length:20},(_,i)=>({label:'y'.repeat(80),checked:false}))};
+  ok(A.prepQrForData(hugePrep)===null || A.prepQrForData(hugePrep).truncated===true, 'prep QR huge never silently full');
+
+  // v1.9 CSV import conflict comparison (keep both / overwrite / skip)
+  const confExisting=[fe('x1','2026-12-20T09:00',{tags:['clinic'],spirit:'good',
+    meds:{morning:'taken'},from:'大女',to:'細仔',elder:'陳婆婆',watch:'原本注意'})];
+  const confIncoming=A.parseHistoryCsv(A.entriesToCsv(
+    [fe('y1','2026-12-20T09:00',{tags:['important'],spirit:'low',
+      meds:{morning:'not'},from:'大女',to:'細仔',elder:'陳婆婆'})],'zh-HK'));
+  const confPv=A.previewCsvImport(confExisting,confIncoming);
+  ok(confPv.conflictCount===1 && confPv.newCount===0 && confPv.duplicateCount===0, 'csv conflict counted separately');
+  ok(confPv.conflicts[0].diffs.some(d=>d.field==='spirit'&&d.existing==='good'&&d.incoming==='low')
+    && confPv.conflicts[0].diffs.some(d=>d.field==='tags'), 'csv conflict diffs listed');
+  const confState=Object.assign(A.defaultState(),{entries:JSON.parse(JSON.stringify(confExisting))});
+  const confSkip=A.mergeCsvEntries(confState,confIncoming);
+  ok(confSkip.added===0 && confSkip.updated===0 && confSkip.state.entries[0].spirit==='good', 'csv conflict default skip writes nothing');
+  const confKeep=A.mergeCsvEntries(confState,confIncoming,{0:'keep'});
+  ok(confKeep.added===1 && confKeep.state.entries.length===2
+    && confKeep.state.entries.some(e=>e.id==='x1'&&e.spirit==='good'), 'csv conflict keep both');
+  const confOver=A.mergeCsvEntries(confState,confIncoming,{0:'overwrite'});
+  ok(confOver.updated===1 && confOver.added===0 && confOver.state.entries.length===1
+    && confOver.state.entries[0].spirit==='low' && confOver.state.entries[0].tags.includes('important')
+    && confOver.state.entries[0].watch==='原本注意', 'csv conflict overwrite basic fields only, keeps other content');
+  const exactPv=A.previewCsvImport(confExisting,A.parseHistoryCsv(A.entriesToCsv(confExisting,'zh-HK')));
+  ok(exactPv.conflictCount===0 && exactPv.duplicateCount===1, 'csv exact duplicate is not a conflict');
+  const mixedParsed=A.parseHistoryCsv(A.entriesToCsv(
+    [fe('y1','2026-12-20T09:00',{spirit:'low',elder:'陳婆婆'}),
+     fe('y2','2026-12-21T09:00',{elder:'陳婆婆'})],'zh-HK'));
+  const mixed=A.mergeCsvEntries(confState,mixedParsed,{0:'overwrite'});
+  ok(mixed.added===1 && mixed.updated===1 && mixed.state.entries.length===2, 'csv mixed new + conflict overwrite');
+  ['tagDrill','prepQrBtn','prepQrTitle','prepQrNote','prepQrTooLong','csvConflictTitle','csvKeepBoth','csvOverwrite','csvSkipRow','faq13q','faq13a'].forEach(k=>{
+    ok(langs.every(l=>typeof A.I18N[l][k]==='string' && A.I18N[l][k].length>0), 'v1.9 string present all langs: '+k);
+  });
   console.log(`\n${pass}/${pass + fail} unit tests passed`);
   process.exit(fail ? 1 : 0);
 })();
