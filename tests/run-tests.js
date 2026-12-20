@@ -581,6 +581,41 @@ ok(A.exportSingleElder(twoState, 'nope') === null && A.mergeSingleElder(twoState
   ['tagDrill','prepQrBtn','prepQrTitle','prepQrNote','prepQrTooLong','csvConflictTitle','csvKeepBoth','csvOverwrite','csvSkipRow','faq13q','faq13a'].forEach(k=>{
     ok(langs.every(l=>typeof A.I18N[l][k]==='string' && A.I18N[l][k].length>0), 'v1.9 string present all langs: '+k);
   });
+
+  // v2.0 recycle bin (30 days) + privacy/storage dashboard
+  const trashState=A.validateImport(A.exportData(A.demoState('zh-HK')));
+  const trashId=trashState.entries[0].id;
+  const moved=A.moveToTrash(trashState,trashId,'2026-12-20T10:00:00.000Z');
+  ok(!!moved && trashState.entries.length===1 && trashState.trash.length===1, 'delete moves sheet to recycle bin');
+  ok(A.moveToTrash(trashState,'nope')===null, 'move unknown id to trash is null');
+  ok(A.trashDaysLeft(moved,'2026-12-20T10:00:00.000Z')===30, 'trash days left starts at 30');
+  ok(A.trashDaysLeft(moved,'2027-01-10T10:00:00.000Z')===9, 'trash days left counts down');
+  const trashRt=A.validateImport(A.exportData(trashState));
+  ok(trashRt.trash.length===1 && trashRt.trash[0].entry.id===trashId, 'trash survives backup roundtrip');
+  const restored=A.restoreFromTrash(trashState,trashId);
+  ok(!!restored && trashState.entries.length===2 && trashState.trash.length===0, 'restore from recycle bin');
+  ok(A.restoreFromTrash(trashState,trashId)===null, 'restore twice is null');
+  A.moveToTrash(trashState,trashId,'2026-11-01T10:00:00.000Z');
+  const pruned=A.pruneTrash(trashState,'2026-12-20T10:00:00.000Z');
+  ok(pruned.length===1 && pruned[0]===trashId && trashState.trash.length===0, 'expired trash auto-pruned after 30 days');
+  A.moveToTrash(trashState,trashState.entries[0].id,'2026-12-19T10:00:00.000Z');
+  ok(A.pruneTrash(trashState,'2026-12-20T10:00:00.000Z').length===0 && trashState.trash.length===1, 'fresh trash not pruned');
+  const purged=A.purgeTrashItem(trashState,trashState.trash[0].entry.id);
+  ok(!!purged && trashState.trash.length===0, 'purge trash item forever');
+  ok(A.sanitizeTrashItem({entry:{elder:'陳婆婆'},deletedAt:'garbage'}).deletedAt.length>0, 'trash bad date replaced');
+  ok(A.sanitizeTrashItem(null)===null && A.sanitizeTrashItem({})===null, 'trash garbage rejected');
+  const dupTrash=A.validateImport({entries:[{id:'d1',elder:'陳婆婆',datetime:'2026-12-20T09:00'}],
+    trash:[{entry:{id:'d1',elder:'陳婆婆',datetime:'2026-12-20T09:00'},deletedAt:'2026-12-20T10:00:00.000Z'}]});
+  ok(dupTrash.trash.length===0, 'trash duplicate of live entry dropped on import');
+  const ps=A.privacyStats(trashState,[{id:'p1',entryId:'x',size:1000},{id:'p2',entryId:'y',size:500}]);
+  ok(ps.entries===trashState.entries.length && ps.elders>=1 && ps.photos===2 && ps.photoBytes===1500, 'privacy stats counts');
+  ok(ps.estBytes===ps.jsonBytes+1500 && ps.jsonBytes>0, 'privacy stats size estimate includes photos');
+  ok(A.privacyStats(A.defaultState(),[]).lastBackupAt==='', 'privacy stats never backed up');
+  const singleTrash=A.exportSingleElder(trashRt,trashRt.activeElderId);
+  ok(Array.isArray(singleTrash.trash), 'single-elder backup includes trash list');
+  ['trashTitle','trashNote','trashRestore','trashPurge','confirmTrash','confirmPurge','privacyDashTitle','dashEntries','dashSize','dashZeroUpload','faq14q','faq14a'].forEach(k=>{
+    ok(langs.every(l=>typeof A.I18N[l][k]==='string' && A.I18N[l][k].length>0), 'v2.0 string present all langs: '+k);
+  });
   console.log(`\n${pass}/${pass + fail} unit tests passed`);
   process.exit(fail ? 1 : 0);
 })();

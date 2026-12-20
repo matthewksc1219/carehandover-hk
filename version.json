@@ -1,10 +1,10 @@
 {
- "version": "1.9.0",
+ "version": "2.0.0",
  "released": "2026-12-20",
  "url": "https://github.com/matthewksc1219/carehandover-hk",
  "notes": {
-  "zh-Hant": "v1.9：摘要標籤點擊跳去歷史篩選、覆診清單 QR 分享（可選 PIN）、CSV 匯入衝突對照逐行揀保留兩份／覆蓋／跳過。",
-  "zh-Hans": "v1.9：摘要标签点击跳去历史筛选、复诊清单 QR 分享（可选 PIN）、CSV 汇入冲突对照逐行选保留两份／覆盖／跳过。",
-  "en": "v1.9: tap summary tags to drill into History filters, appointment checklist QR sharing (optional PIN), CSV import conflict comparison with per-row keep-both / overwrite / skip."
+  "zh-Hant": "v2.0：回收站保留 30 日可還原（相片跟隨、過期自動清理）、私隱與儲存儀表板、正式名稱查冊文件。",
+  "zh-Hans": "v2.0：回收站保留 30 日可还原（相片跟随、过期自动清理）、隐私与储存仪表板、正式名称查册文件。",
+  "en": "v2.0: 30-day recycle bin with restore (photos follow, expired auto-cleaned), privacy & storage dashboard, name search documentation."
  }
 }
