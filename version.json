@@ -1,1 +1,10 @@
-{"version": "1.5.0", "released": "2026-12-20", "url": "https://github.com/matthewksc1219/carehandover-hk", "notes": {"zh-Hant": "v1.5：範本個人化常用句、一週圖表、一位長者單獨加密備份、快速入口排序。", "zh-Hans": "v1.5：范本个人化常用句、一週图表、一位长者单独加密备份、快速入口排序。", "en": "v1.5: template personalisation with quick phrases, weekly charts, encrypted one-elder backup, quick-entry ordering."}}
+{
+ "version": "1.6.0",
+ "released": "2026-12-20",
+ "url": "https://github.com/matthewksc1219/carehandover-hk",
+ "notes": {
+  "zh-Hant": "v1.6：歷史進階篩選、月摘要 30 日圖表、常用句分享畀家人、批量列印所選一頁紙。",
+  "zh-Hans": "v1.6：历史进阶筛选、月摘要 30 日图表、常用句分享给家人、批量打印所选一页纸。",
+  "en": "v1.6: advanced history filters, 30-day monthly summary charts, quick-phrase sharing, batch print selected sheets."
+ }
+}

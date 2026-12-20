@@ -380,6 +380,57 @@ ok(A.exportSingleElder(twoState, 'nope') === null && A.mergeSingleElder(twoState
   ok(!JSON.stringify(encSingle).includes('陳婆婆'), 'single encrypted backup hides elder name');
   const backSingle = await A.decryptBackup(encSingle, 'correct-horse-1');
   ok(A.previewSingleElder(backSingle).elder.name === '陳婆婆', 'single encrypted roundtrip + preview');
+
+  // v1.6 advanced filters
+  const fe = (id, dt, extra) => Object.assign(A.blankEntry('daily'),
+    {id:id, elder:'陳婆婆', elderId:'elder1', datetime:dt}, extra || {});
+  const fList = [
+    fe('f1','2026-12-01T09:00',{todos:'買紙巾', photoCount:2, ackBy:'細仔'}),
+    fe('f2','2026-12-10T09:00',{type:'clinic', watch:'夜晚陪'}),
+    fe('f3','2026-12-19T09:00',{todos:'覆診紙', elderId:'elder2', elder:'李伯伯'})];
+  ok(A.filterEntries(fList, {}).length === 3, 'filter none returns all');
+  ok(A.filterEntries(fList, {from:'2026-12-05', to:'2026-12-15'}).length === 1, 'filter date range');
+  ok(A.filterEntries(fList, {type:'clinic'}).length === 1, 'filter template type');
+  ok(A.filterEntries(fList, {ack:'yes'}).length === 1 && A.filterEntries(fList, {ack:'no'}).length === 2, 'filter ack status');
+  ok(A.filterEntries(fList, {photo:true}).length === 1, 'filter has photos');
+  ok(A.filterEntries(fList, {todos:true}).length === 2, 'filter open todos');
+  ok(A.filterEntries(fList, {query:'夜晚'}).length === 1, 'filter keyword');
+  ok(A.filterEntries(fList, {elderId:'elder2', todos:true}).length === 1, 'filter elder+todos combo');
+  ok(A.filterEntries(fList, {from:'2026-12-20'}).length === 0, 'filter empty result');
+  ok(A.entryHasOpenTodos({todos:'  \n'}) === false, 'blank todos not open');
+
+  // v1.6 month summary (30 days)
+  const mEntries = [
+    fe('m1','2026-12-20T09:00',{meds:{morning:'taken',noon:'taken',evening:'not',bedtime:'na'},
+      spirit:'good', nextAppt:'2026-12-25 10:00 示範醫院'}),
+    fe('m2','2026-11-25T09:00',{meds:{morning:'taken'}, spirit:'ok'}),
+    fe('m3','2026-11-01T09:00',{spirit:'low'})];
+  const ms = A.periodSummary(mEntries, 30, '2026-12-20T12:00',
+    [{date:'2026-12-18'},{date:'2026-11-01'}]);
+  ok(ms.count === 2, 'month count excludes older than 30d');
+  ok(ms.chart.days.length === 30, 'month chart 30 days');
+  ok(ms.rate === 75, 'month med rate');
+  ok(ms.swapCount === 1, 'month swap count');
+  ok(ms.apptCount === 1, 'month appointment count');
+  ok(ms.status.spirit.good === 1 && ms.status.spirit.ok === 1 && ms.status.spirit.low === 0, 'month status distribution');
+  const ws = A.periodSummary(mEntries, 7, '2026-12-20T12:00', []);
+  ok(ws.count === 1 && ws.chart.days.length === 7, 'week period still 7d');
+  ok(A.periodSummary([], 30, '2026-12-20').rate === null, 'month empty no fake rate');
+
+  // v1.6 phrase sharing
+  const pers = A.sanitizePersonalization({phrases:{todos:['買紙巾'], watch:['夜晚陪']}});
+  const phExp = A.exportPhrases(pers);
+  ok(phExp.kind === 'quick-phrases' && !JSON.stringify(phExp).includes('陳婆婆'), 'phrase export has no elder data');
+  const phIn = A.parsePhrases(phExp);
+  ok(phIn.todos[0] === '買紙巾' && phIn.watch[0] === '夜晚陪', 'phrase json roundtrip');
+  const phText = A.phrasesToText(pers, {todos:'待辦常用句', watch:'下一班注意'});
+  const phTextIn = A.parsePhrasesText(phText);
+  ok(phTextIn.todos[0] === '買紙巾' && phTextIn.watch[0] === '夜晚陪', 'phrase text roundtrip');
+  const pv = A.previewPhraseMerge(pers, {todos:['買紙巾','買餸'], watch:[]});
+  ok(pv.todos === 2 && pv.added === 1, 'phrase merge preview counts new only');
+  const mergedPh = A.mergePhrases(pers, {todos:['買紙巾','買餸'], watch:['夜晚陪']});
+  ok(mergedPh.phrases.todos.length === 2 && mergedPh.phrases.watch.length === 1, 'phrase merge no duplicates');
+  ok(A.parsePhrases({nope:1}) === null && A.parsePhrasesText('') === null, 'phrase import rejects junk');
   console.log(`\n${pass}/${pass + fail} unit tests passed`);
   process.exit(fail ? 1 : 0);
 })();
