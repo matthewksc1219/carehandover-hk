@@ -103,6 +103,64 @@ const withRoster = A.defaultState(); withRoster.roster.mon.morning='大女'; wit
 const rtRoster = A.validateImport(A.exportData(withRoster));
 ok(rtRoster.roster.mon.morning === '大女' && rtRoster.roster.sun.evening === '細仔', 'roster backup roundtrip');
 
+
+// v1.2 compact QR
+const comp = A.compactQrForEntry(demo.entries[0]);
+ok(!!comp && !!A.qrEncode(comp.url), 'compact QR fits capacity for demo sheet');
+ok(comp.url.length < A.qrUrlForEntry(demo.entries[0]).length, 'compact QR shorter than full');
+const cdec = A.decodeEntryFromQr(comp.url.split('#s=')[1]);
+ok(cdec && cdec.compactPreview === true, 'compact preview flagged');
+ok(cdec && cdec.elder === demo.entries[0].elder && cdec.from === demo.entries[0].from, 'compact core fields roundtrip');
+ok(cdec && cdec.meds.morning === 'taken' && cdec.spirit === 'good', 'compact status/meds roundtrip');
+ok(cdec && cdec.watch.length > 0 && demo.entries[0].watch.startsWith(cdec.watch), 'compact watch carried (maybe shortened)');
+ok(comp.omitted.includes('food') && comp.omitted.includes('todos'), 'compact omitted fields reported');
+const typical = A.blankEntry('daily'); typical.elder='陳婆婆'; typical.from='大女'; typical.to='細仔';
+typical.spirit='good'; typical.meds.morning='taken'; typical.watch='夜晚起身去廁所要陪';
+const comp2 = A.compactQrForEntry(typical);
+ok(!!comp2 && !!A.qrEncode(comp2.url) && comp2.omitted.length === 0, 'typical sheet compact QR fits, nothing omitted');
+const huge = A.blankEntry('daily'); huge.elder='陳'.repeat(30); huge.from='大'.repeat(20); huge.to='細'.repeat(20); huge.watch='長'.repeat(200);
+const comp3 = A.compactQrForEntry(huge);
+ok(!!comp3 && !!A.qrEncode(comp3.url), 'compact QR adapts watch length to fit');
+ok(comp3.omitted.includes('watch'), 'watch truncation reported in omitted');
+ok(A.decodeEntryFromQr(A.encodeEntryForQr(demo.entries[0])).id === demo.entries[0].id, 'full QR carries entry id');
+
+// v1.2 ack confirmation
+const ack = A.decodeAck('已確認接手 ACK:' + A.encodeAck(demo.entries[0], '細仔', '2026-12-20T18:00'));
+ok(!!ack && ack.by === '細仔' && ack.elder === demo.entries[0].elder, 'ack text roundtrip');
+const ackLink = A.decodeAck('https://example.invalid/#a=' + A.encodeAck(demo.entries[0], '細仔', '2026-12-20T18:00'));
+ok(!!ackLink && ackLink.by === '細仔', 'ack link roundtrip');
+const ackEntries = JSON.parse(JSON.stringify(demo.entries));
+ok(!!A.applyAck(ackEntries, ack) && ackEntries[0].ackBy === '細仔', 'ack applied by id');
+const suffixAck = A.decodeAck('ACK:' + A.encodeAck(cdec, '細仔', '2026-12-20T18:00'));
+const suffixEntries = JSON.parse(JSON.stringify(demo.entries));
+ok(!!A.applyAck(suffixEntries, suffixAck), 'ack from compact QR matches by id suffix');
+ok(A.applyAck(JSON.parse(JSON.stringify(demo.entries)), {id:'nope',elder:'不存在',datetime:'2020-01-01T00:00',by:'x',at:''}) === null, 'ack unknown entry not applied');
+ok(A.decodeAck('hello world') === null, 'ack garbage rejected');
+const ackRt = A.validateImport(A.exportData({entries: ackEntries, card:{}, customFields:[], roster:A.blankRoster()}));
+ok(ackRt.entries[0].ackBy === '細仔', 'ack survives backup roundtrip');
+
+// v1.2 ICS export
+const roster2 = A.blankRoster(); roster2.mon.morning='大女'; roster2.sun.evening='細仔';
+const labels = {roster:'輪值班表', morning:'早班', noon:'午班', evening:'晚班'};
+const ics = A.buildRosterIcs(roster2, labels, '2026-12-21', 4);
+ok(ics.startsWith('BEGIN:VCALENDAR') && ics.includes('END:VCALENDAR'), 'roster ICS wrapper');
+ok((ics.match(/BEGIN:VEVENT/g)||[]).length === 8, 'roster ICS 2 shifts x 4 weeks');
+ok(ics.includes('TRIGGER:-PT15M'), 'roster ICS 15-min reminder');
+ok(ics.includes('SUMMARY:輪值班表（早班）'), 'roster ICS generic title, no health data');
+ok(!ics.includes('陳婆婆'), 'roster ICS contains no elder name');
+ok(ics.includes('\r\n'), 'roster ICS CRLF line endings');
+ok(A.buildRosterIcs(A.blankRoster(), labels) === null, 'empty roster ICS null (honest)');
+const apptIcs = A.buildApptIcs('覆診安排', '2026-12-29', '10:00', '陳婆婆');
+ok(!!apptIcs && apptIcs.includes('DTSTART:20261229T100000') && apptIcs.includes('TRIGGER:-PT15M'), 'appointment ICS format');
+ok(A.buildApptIcs('x', '29/12/2026', '10:00', '') === null, 'appointment ICS bad date rejected');
+const parsedAppt = A.parseApptDate('2026-12-29 上午 10:00 示範醫院');
+ok(parsedAppt.date === '2026-12-29' && parsedAppt.time === '10:00', 'appointment date parsed from text');
+
+// v1.2 tutorial i18n present in all languages
+['tabLearn','learnStep1','faq1q','faq5a','qrCompactBtn','ackBtn','rosterIcsBtn','printFooter'].forEach(k=>{
+  ok(langs.every(l=>typeof A.I18N[l][k]==='string' && A.I18N[l][k].length>0), 'v1.2 string present all langs: '+k);
+});
+
 // v1.1 encrypted backup (async)
 (async () => {
   const enc = await A.encryptBackup(A.exportData(demo), 'correct-horse-1');

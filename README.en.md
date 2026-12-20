@@ -1,4 +1,4 @@
-# CareHandover HK v1.1.0
+# CareHandover HK v1.2.0
 
 One clear page for family caregiver handover, visits and clinic appointments:
 who is handing over, how today went, medicine ticked off, what the next shift
@@ -37,3 +37,5 @@ Trademark checks not yet done. GitHub + GitHub Pages only, no Cloudflare.
 
 Tests: `node tests/run-tests.js`, `python3 tests/browser_test.py`, `python3 scripts/check.py`.
 Licence: MIT, see `LICENSE`.
+
+- v1.2: compact QR, takeover confirmation, roster/appointment ICS export, learning centre and pilot pack, copy-as-template, print footer.
