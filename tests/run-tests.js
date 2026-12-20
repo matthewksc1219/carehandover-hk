@@ -616,6 +616,108 @@ ok(A.exportSingleElder(twoState, 'nope') === null && A.mergeSingleElder(twoState
   ['trashTitle','trashNote','trashRestore','trashPurge','confirmTrash','confirmPurge','privacyDashTitle','dashEntries','dashSize','dashZeroUpload','faq14q','faq14a'].forEach(k=>{
     ok(langs.every(l=>typeof A.I18N[l][k]==='string' && A.I18N[l][k].length>0), 'v2.0 string present all langs: '+k);
   });
+
+  // v2.1 todo follow-up centre + roster gaps + quick combos
+  const tdMk=(id,elder,elderId,datetime,todos)=>Object.assign(A.blankEntry('daily'),
+    {id:id,elder:elder,elderId:elderId,datetime:datetime,todos:todos});
+  const td1=tdMk('td1','陳婆婆','elder1','2026-12-18T09:00','買紙巾\n✓ 已買藥\n[x] 已約車');
+  const td2=tdMk('td2','陳婆婆','elder1','2026-12-19T09:00','買紙巾\n約覆診車');
+  const td3=tdMk('td3','李伯伯','elder2','2026-12-17T09:00','買紙巾');
+  const tdDemo=tdMk('td4','示範','elder1','2026-12-16T09:00','示範待辦');tdDemo.demo=true;
+  ok(A.todoLineDone('✓ 買紙巾')&&A.todoLineDone('[x] 買紙巾')&&!A.todoLineDone('買紙巾'),
+    'todo done markers recognised');
+  ok(A.todoLineText('✓  買紙巾 ')==='買紙巾','todo done text stripped');
+  ok(A.parseTodoLines(td1).length===3&&A.parseTodoLines(td1).filter(x=>!x.done).length===1,
+    'todo lines parsed with done flags');
+  const tdAll=A.collectOpenTodos([td2,td1,td3,tdDemo]);
+  ok(tdAll.length===3&&tdAll[0].elder==='李伯伯'&&tdAll[0].date==='2026-12-17',
+    'todo centre grouped by elder, oldest first, demo excluded');
+  const tdPaper=tdAll.find(x=>x.elderId==='elder1'&&x.text==='買紙巾');
+  ok(!!tdPaper&&tdPaper.sources.length===2&&tdPaper.date==='2026-12-18',
+    'todo centre dedupes same item across sheets');
+  ok(!tdAll.some(x=>x.text==='已買藥'||x.text==='已約車'),'todo centre excludes done items');
+  ok(A.collectOpenTodos([tdDemo]).length===1,'todo centre shows demo items in demo-only state');
+  ok(A.completeTodo([td1,td2],tdPaper)===2&&td1.todos.includes('✓ 買紙巾')
+    &&td2.todos.includes('✓ 買紙巾'),'todo complete writes back to every source sheet');
+  ok(A.completeTodo([td1,td2],tdPaper)===0,'todo complete twice changes nothing');
+  ok(A.collectOpenTodos([td1,td2]).length===1
+    &&A.collectOpenTodos([td1,td2])[0].text==='約覆診車','todo centre shrinks after complete');
+  ok(A.entryHasOpenTodos(td1)===false&&A.entryHasOpenTodos(td2)===true,
+    'open-todo filter ignores done lines');
+  ok(A.weeklySummary([td2],'2026-12-20T12:00').todos.every(x=>!x.text.startsWith('✓')),
+    'weekly summary todos exclude done lines');
+  const tdDraft=A.blankEntry('daily');tdDraft.todos='約覆診車';
+  ok(A.carryTodosToDraft(tdDraft,[{text:'買紙巾'},{text:'約覆診車'},{text:'買紙巾'}])===1
+    &&tdDraft.todos==='約覆診車\n買紙巾','todo carry into draft without duplicates');
+  ok(A.carryTodosToDraft(tdDraft,['買紙巾'])===0&&A.carryTodosToDraft(null,['x'])===0,
+    'todo carry repeat / null draft safe');
+  // roster gaps: 2026-12-21 is a Monday
+  const gapState=A.defaultState();gapState.rosters.elder1.mon.morning='大女';
+  const gaps1=A.rosterGaps(gapState,'elder1','2026-12-21');
+  ok(gaps1.started&&gaps1.thisWeek.length===20&&gaps1.nextWeek.length===20&&gaps1.total===40,
+    'roster gaps count this week + next week');
+  ok(gaps1.nearest.date==='2026-12-21'&&gaps1.nearest.shift==='noon',
+    'roster gap nearest is first unfilled shift');
+  const gapsWed=A.rosterGaps(gapState,'elder1','2026-12-23');
+  ok(gapsWed.thisWeek.every(g=>g.date>='2026-12-23')&&gapsWed.thisWeek.length===15,
+    'roster gaps skip past days this week');
+  gapState.swaps=[{id:'s1',elderId:'elder1',date:'2026-12-21',shift:'noon',from:'',to:'細仔'}];
+  ok(A.rosterGaps(gapState,'elder1','2026-12-21').thisWeek.length===19,
+    'roster gap covered by swap record');
+  gapState.swaps.push({id:'s2',elderId:'elder2',date:'2026-12-21',shift:'evening',from:'',to:'阿明'});
+  ok(A.rosterGaps(gapState,'elder1','2026-12-21').thisWeek.length===19,
+    'roster gap ignores other elder swaps');
+  ok(A.rosterGaps(A.defaultState(),'elder1','2026-12-21').started===false
+    &&A.rosterGaps(A.defaultState(),'elder1','2026-12-21').total===0,
+    'blank roster stays quiet, no invented gaps');
+  const fullState=A.defaultState();
+  A.ROSTER_DAYS.forEach(d=>A.ROSTER_SHIFTS.forEach(sh=>{fullState.rosters.elder1[d][sh]='家人';}));
+  ok(A.rosterGaps(fullState,'elder1','2026-12-21').total===0
+    &&A.rosterGaps(fullState,'elder1','2026-12-21').nearest===null,
+    'full roster has no gaps');
+  // quick combos
+  const comboState=A.defaultState();
+  ok(A.recordQuickCombo(comboState,{from:'',to:'',type:'daily'})===null,
+    'quick combo needs a name');
+  ok(A.recordQuickCombo(comboState,{from:'大女',to:'細仔',type:'night',elderId:'elder1',elder:'陳婆婆',demo:true})===null,
+    'quick combo ignores demo sheets');
+  A.recordQuickCombo(comboState,{from:'大女',to:'細仔',type:'night',elderId:'elder1',elder:'陳婆婆'},'2026-12-20T10:00:00Z');
+  A.recordQuickCombo(comboState,{from:'大女',to:'細仔',type:'night',elderId:'elder1',elder:'陳婆婆'},'2026-12-20T11:00:00Z');
+  A.recordQuickCombo(comboState,{from:'細仔',to:'大女',type:'daily',elderId:'elder1',elder:'陳婆婆'},'2026-12-20T12:00:00Z');
+  ok(comboState.quickCombos.length===2&&comboState.quickCombos[0].count===2
+    &&comboState.quickCombos[0].type==='night','quick combo counted and sorted by use');
+  const comboDraft=A.blankEntry('daily');
+  ok(A.applyQuickCombo(comboDraft,comboState.quickCombos[0])
+    &&comboDraft.from==='大女'&&comboDraft.to==='細仔'&&comboDraft.type==='night'
+    &&comboDraft.elder==='陳婆婆','quick combo fills draft');
+  ok(A.applyQuickCombo(comboDraft,{from:'',to:''})===false&&A.applyQuickCombo(null,comboState.quickCombos[0])===false,
+    'quick combo apply guards');
+  const comboRt=A.validateImport(A.exportData(comboState));
+  ok(comboRt.quickCombos.length===2&&comboRt.quickCombos[0].count===2,
+    'quick combos survive backup roundtrip');
+  const oldRt=A.validateImport({entries:[{id:'o1',elder:'陳婆婆',datetime:'2026-12-20T09:00',todos:'買紙巾'}]});
+  ok(Array.isArray(oldRt.quickCombos)&&oldRt.quickCombos.length===0,
+    'old backup without combos imports cleanly');
+  const singleCombo=A.exportSingleElder(comboState,'elder1');
+  ok(Array.isArray(singleCombo.quickCombos)&&singleCombo.quickCombos.length===2,
+    'single-elder backup includes combos');
+  const mergedCombo=A.mergeSingleElder(A.defaultState(),singleCombo);
+  ok(!!mergedCombo&&mergedCombo.state.quickCombos.length===2,
+    'single-elder merge brings combos');
+  const comboId=comboState.quickCombos[0].id;
+  ok(A.removeQuickCombo(comboState,comboId)&&comboState.quickCombos.length===1
+    &&!A.removeQuickCombo(comboState,'nope'),'quick combo delete');
+  const manyState=A.defaultState();
+  for(let i=0;i<12;i++)A.recordQuickCombo(manyState,
+    {from:'家人'+i,to:'接手'+i,type:'daily',elderId:'elder1',elder:'陳婆婆'});
+  ok(manyState.quickCombos.length===A.MAX_QUICK_COMBOS,'quick combos capped at max');
+  ['tabTodos','todoCenterTitle','todoCenterNote','todoCenterEmpty','todoDoneBtn',
+   'todoCarryBtn','todoCarryAll','gapTitle','gapNote','gapNone','gapThisWeek',
+   'gapNextWeek','gapGoFill','gapPopupLine','comboTitle','comboNote','comboNone',
+   'comboDel','comboRemember','faq15q','faq15a'].forEach(k=>{
+    ok(langs.every(l=>typeof A.I18N[l][k]==='string' && A.I18N[l][k].length>0),
+      'v2.1 string present all langs: '+k);
+  });
   console.log(`\n${pass}/${pass + fail} unit tests passed`);
   process.exit(fail ? 1 : 0);
 })();

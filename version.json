@@ -1,10 +1,10 @@
 {
- "version": "2.0.0",
+ "version": "2.1.0",
  "released": "2026-12-20",
  "url": "https://github.com/matthewksc1219/carehandover-hk",
  "notes": {
-  "zh-Hant": "v2.0：回收站保留 30 日可還原（相片跟隨、過期自動清理）、私隱與儲存儀表板、正式名稱查冊文件。",
-  "zh-Hans": "v2.0：回收站保留 30 日可还原（相片跟随、过期自动清理）、隐私与储存仪表板、正式名称查册文件。",
-  "en": "v2.0: 30-day recycle bin with restore (photos follow, expired auto-cleaned), privacy & storage dashboard, name search documentation."
+  "zh-Hant": "v2.1：待辦跟進中心（跨單集中、標完成寫返原單、帶入今日新單唔重複）、班表空缺提示（今週／下週、唔填假人）、常用組合快速填。",
+  "zh-Hans": "v2.1：待办跟进中心（跨单集中、标完成写回原单、带入今日新单不重复）、班表空缺提示（今周／下周、不填假人）、常用组合快速填。",
+  "en": "v2.1: to-do follow-up centre (across sheets, done writes back, carry into today without duplicates), roster gap prompts (this/next week, nobody invented), quick-fill combinations."
  }
 }
