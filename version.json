@@ -1,10 +1,10 @@
 {
- "version": "2.1.0",
+ "version": "2.2.0",
  "released": "2026-12-20",
  "url": "https://github.com/matthewksc1219/carehandover-hk",
  "notes": {
-  "zh-Hant": "v2.1：待辦跟進中心（跨單集中、標完成寫返原單、帶入今日新單唔重複）、班表空缺提示（今週／下週、唔填假人）、常用組合快速填。",
-  "zh-Hans": "v2.1：待办跟进中心（跨单集中、标完成写回原单、带入今日新单不重复）、班表空缺提示（今周／下周、不填假人）、常用组合快速填。",
-  "en": "v2.1: to-do follow-up centre (across sheets, done writes back, carry into today without duplicates), roster gap prompts (this/next week, nobody invented), quick-fill combinations."
+  "zh-Hant": "v2.2：待辦到期日（@日期或跟進中心補、按到期排序、逾期／今日到期文字標示、開啟提示合併、唔推送）、空缺認領文字（一鍵複製貼 WhatsApp、唔包健康資料）、常用組合綁常用句（一撳連句填入唔重複）。",
+  "zh-Hans": "v2.2：待办到期日（@日期或跟进中心补、按到期排序、逾期／今日到期文字标示、开启提示合并、不推送）、空缺认领文字（一键复制贴 WhatsApp、不包健康资料）、常用组合绑常用句（一按连句填入不重复）。",
+  "en": "v2.2: to-do due dates (@date or set in the follow-up centre, sorted by due date, overdue/due-today labelled in words, merged into the opening prompt, no push), gap claim text (copy into WhatsApp, no health details), quick combinations can bind a common phrase (filled together, no duplicates)."
  }
 }

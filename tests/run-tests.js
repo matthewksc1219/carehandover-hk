@@ -711,6 +711,95 @@ ok(A.exportSingleElder(twoState, 'nope') === null && A.mergeSingleElder(twoState
   for(let i=0;i<12;i++)A.recordQuickCombo(manyState,
     {from:'家人'+i,to:'接手'+i,type:'daily',elderId:'elder1',elder:'陳婆婆'});
   ok(manyState.quickCombos.length===A.MAX_QUICK_COMBOS,'quick combos capped at max');
+  // v2.2 todo due dates
+  ok(A.validDueDate('2026-12-25')==='2026-12-25'&&A.validDueDate('2026-02-30')===''
+    &&A.validDueDate('25/12/2026')==='','due date validation rejects impossible dates');
+  ok(A.todoLineDue('買紙巾 @2026-12-25')==='2026-12-25'
+    &&A.todoLineText('✓ 買紙巾 @2026-12-25')==='買紙巾'
+    &&A.todoLineDue('買紙巾')==='','due suffix parsed and stripped from text');
+  const due1={id:'d1',elder:'陳婆婆',elderId:'elder1',datetime:'2026-12-18T09:00',
+    todos:'無到期事項\n買紙巾 @2026-12-25\n約覆診車 @2026-12-20'};
+  const due2={id:'d2',elder:'陳婆婆',elderId:'elder1',datetime:'2026-12-19T09:00',
+    todos:'買紙巾 @2026-12-23'};
+  const dueItems=A.collectOpenTodos([due1,due2]);
+  ok(dueItems.map(x=>x.text).join('|')==='約覆診車|買紙巾|無到期事項'
+    &&dueItems[1].due==='2026-12-23'&&dueItems[1].sources.length===2,
+    'due sort: earliest due first, no-due last, merged item keeps earliest due');
+  ok(A.todoDueStatus('2026-12-20','2026-12-22').kind==='overdue'
+    &&A.todoDueStatus('2026-12-20','2026-12-22').days===-2
+    &&A.todoDueStatus('2026-12-22','2026-12-22').kind==='today'
+    &&A.todoDueStatus('2026-12-25','2026-12-22').kind==='future'
+    &&A.todoDueStatus('','2026-12-22').kind==='none','due status overdue/today/future/none');
+  const noDueItem=dueItems.find(x=>x.text==='無到期事項');
+  ok(A.setTodoDue([due1,due2],noDueItem,'2026-12-21')===1
+    &&due1.todos.includes('無到期事項 @2026-12-21'),'set due writes back to source sheet');
+  ok(A.setTodoDue([due1],noDueItem,'2026-13-01')===0
+    &&due1.todos.includes('@2026-12-21'),'invalid due rejected, data unchanged');
+  ok(A.setTodoDue([due1],noDueItem,'')===1
+    &&!due1.todos.includes('無到期事項 @'),'clear due removes suffix');
+  const paperItem=A.collectOpenTodos([due1,due2]).find(x=>x.text==='買紙巾');
+  ok(A.setTodoDue([due1,due2],paperItem,'2026-12-24')===2
+    &&due1.todos.includes('買紙巾 @2026-12-24')
+    &&due2.todos.includes('買紙巾 @2026-12-24'),'set due updates every source sheet');
+  ok(A.completeTodo([due1,due2],paperItem)===2
+    &&due1.todos.includes('✓ 買紙巾 @2026-12-24'),
+    'complete keeps due suffix on original sheet');
+  const carryDraft=A.blankEntry('daily');carryDraft.todos='約覆診車';
+  ok(A.carryTodosToDraft(carryDraft,[{text:'買紙巾',due:'2026-12-24'},
+    {text:'約覆診車',due:'2026-12-20'}])===1
+    &&carryDraft.todos==='約覆診車 @2026-12-20\n買紙巾 @2026-12-24',
+    'carry preserves due and adds due to existing line without duplicate');
+  ok(A.weeklySummary([{elder:'陳婆婆',elderId:'elder1',datetime:'2026-12-20T09:00',
+    todos:'買紙巾 @2026-12-25',meds:{}}],'2026-12-20T12:00').todos[0].due==='2026-12-25',
+    'weekly summary todos carry due date');
+  // v2.2 gap claim text
+  const claimState=A.defaultState();claimState.rosters.elder1.mon.morning='大女';
+  const claimGaps=A.rosterGaps(claimState,'elder1','2026-12-21');
+  const claimText=A.gapClaimText(claimGaps,'陳婆婆','zh-HK');
+  ok(claimText.includes('陳婆婆')&&claimText.includes('2026-12-21')
+    &&claimText.includes('午')&&claimText.split('\n').length===claimGaps.total+3,
+    'gap claim text lists date/shift/elder');
+  ok(!claimText.includes('大女')&&!claimText.includes('食藥'),
+    'gap claim text has no filled names or health details');
+  ok(A.gapClaimText({thisWeek:[],nextWeek:[]},'陳婆婆','zh-HK')===''
+    &&A.gapClaimText(null,'陳婆婆','en')==='','gap claim empty when no gaps');
+  ok(A.gapClaimText(claimGaps,'Mrs Chan','en').includes('Mrs Chan'),
+    'gap claim text trilingual');
+  // v2.2 combo bound phrase
+  const phState=A.defaultState();
+  A.recordQuickCombo(phState,{from:'大女',to:'細仔',type:'night',elderId:'elder1',
+    elder:'陳婆婆',comboPhrase:{field:'watch',text:'夜晚陪去廁所'}});
+  ok(phState.quickCombos[0].phrase.text==='夜晚陪去廁所'
+    &&phState.quickCombos[0].phrase.field==='watch','combo binds common phrase');
+  const phDraft=A.blankEntry('daily');
+  ok(A.applyQuickCombo(phDraft,phState.quickCombos[0])
+    &&phDraft.watch==='夜晚陪去廁所'&&phDraft.from==='大女',
+    'combo apply fills phrase into notes');
+  A.applyQuickCombo(phDraft,phState.quickCombos[0]);
+  ok(phDraft.watch==='夜晚陪去廁所','combo phrase not duplicated on re-apply');
+  A.recordQuickCombo(phState,{from:'大女',to:'細仔',type:'night',elderId:'elder1',elder:'陳婆婆'});
+  ok(phState.quickCombos[0].phrase.text==='夜晚陪去廁所',
+    'auto-record without phrase keeps existing binding');
+  const phRt=A.validateImport(A.exportData(phState));
+  ok(phRt.quickCombos[0].phrase.text==='夜晚陪去廁所','combo phrase survives backup');
+  const phSingle=A.exportSingleElder(phState,'elder1');
+  const phMerged=A.mergeSingleElder(A.defaultState(),phSingle);
+  ok(!!phMerged&&phMerged.state.quickCombos[0].phrase.text==='夜晚陪去廁所',
+    'combo phrase survives single-elder merge');
+  ok(A.sanitizeComboPhrase({field:'bogus',text:'x'}).field==='watch'
+    &&A.sanitizeComboPhrase({text:'  '})===null
+    &&A.sanitizeComboPhrase(null)===null,'combo phrase sanitize guards');
+  const todoPhraseDraft=A.blankEntry('daily');
+  A.applyQuickCombo(todoPhraseDraft,{from:'大女',to:'細仔',type:'daily',
+    phrase:{field:'todos',text:'買紙巾'}});
+  ok(todoPhraseDraft.todos==='買紙巾','combo phrase can target todos field');
+  ['todoDueHint','todoDueLabel','todoOverdue','todoDueToday','todoDueFuture',
+   'todoDueNone','todoDueSet','todoDueClear','todoDueSaved','todoDueBad',
+   'gapClaimBtn','gapClaimTitle','gapClaimIntro','gapClaimFooter',
+   'comboPhraseLabel','comboPhraseNone','comboPhraseNote','faq16q','faq16a'].forEach(k=>{
+    ok(langs.every(l=>typeof A.I18N[l][k]==='string' && A.I18N[l][k].length>0),
+      'v2.2 string present all langs: '+k);
+  });
   ['tabTodos','todoCenterTitle','todoCenterNote','todoCenterEmpty','todoDoneBtn',
    'todoCarryBtn','todoCarryAll','gapTitle','gapNote','gapNone','gapThisWeek',
    'gapNextWeek','gapGoFill','gapPopupLine','comboTitle','comboNote','comboNone',
