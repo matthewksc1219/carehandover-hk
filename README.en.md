@@ -1,4 +1,4 @@
-# CareHandover HK v2.7.0
+# CareHandover HK v2.8.0
 
 One clear page for family caregiver handover, visits and clinic appointments:
 who is handing over, how today went, medicine ticked off, what the next shift
@@ -43,6 +43,8 @@ Licence: MIT, see `LICENSE`.
 - **Calendar view (v2.6)**: History shows handovers, clinic/visit arrangements and to-dos due per day with text and counts, never colour alone; tap a day for that day's records.
 - **Clinic question templates (v2.6)**: medication, sleep, appetite, activity and visit-arrangement questions — tap to add without duplicates, save your own, not medical advice.
 - **Backup restore drill (v2.6)**: Settings previews a backup without writing anything, showing counts and testing the password; confirm to really restore.
+- **Family thank-you cards (v2.8)**: one tap from sharing-at-a-glance to copy thank-you text for WhatsApp or print a large-print card; never ranked.
+- **Self-care reminders (v2.8)**: gentle rotating rest/water/shift/182183 prompts on opening; dismiss or never show.
 - **Family sharing at a glance (v2.7)**: the weekly/30-day summary shows each family member's handovers, roster shifts and to-dos done, sorted by name and never ranked — not for blaming anyone.
 - **Calendar printing (v2.7)**: one-tap A4 large-print calendar from History for the fridge, with H/C/T marks and today; counts only, no details.
 - **Gentle completeness hints (v2.7)**: while writing a handover, blank items are pointed out gently; saving is never blocked and nothing is scored.

@@ -1426,6 +1426,50 @@ ok(A.exportSingleElder(twoState, 'nope') === null && A.mergeSingleElder(twoState
   ok(A.I18N['zh-HK'].completeNote.includes('照樣儲存'),
     'completeness note says saving still allowed');
 
+  // v2.8 gratitude card (no ranking) + self-care rotation
+  const thanks=A.gratitudeCard({name:'大女',handovers:3,rosterShifts:5,todosDone:2},
+    {days:7},'陳婆婆','zh-HK');
+  ok(thanks.title.includes('大女')&&thanks.text.includes('陳婆婆')
+    &&thanks.line.includes('3')&&thanks.line.includes('5')
+    &&thanks.line.includes('2'),'gratitude card counts and elder');
+  ok(thanks.period==='過去 7 日'
+    &&A.gratitudeCard({name:'細仔'},{days:30},'陳婆婆','zh-HK').period==='過去 30 日',
+    'gratitude card period 7/30');
+  ok(!thanks.text.includes('細仔')&&!thanks.text.includes('排名'),
+    'gratitude card no other person, no ranking');
+  const thanksEn=A.gratitudeCard({name:'May',handovers:1,rosterShifts:0,todosDone:0},
+    {days:7},'Mrs Chan','en');
+  ok(thanksEn.text.includes('Thank you, May')
+    &&thanksEn.line.includes('1 handovers'),'gratitude card English');
+  ok(A.gratitudeCard(null,null,'','zh-HK').handovers===0,
+    'gratitude card empty safe');
+  ok(A.SELF_CARE_KEYS.length===5,'self-care five rotating tips');
+  ok(A.selfCareTipIndex('2026-12-20')>=0
+    &&A.selfCareTipIndex('2026-12-20')<5
+    &&A.selfCareTipIndex('2026-12-21')===(A.selfCareTipIndex('2026-12-20')+1)%5,
+    'self-care tip rotates daily');
+  ok(A.selfCareTipIndex('bad-date')===0,'self-care bad date safe');
+  ok(A.shouldShowSelfCare({},false)
+    &&!A.shouldShowSelfCare({selfCareOff:true},false)
+    &&!A.shouldShowSelfCare({},true)
+    &&!A.shouldShowSelfCare(null,true),'self-care show/dismiss/never');
+  ok(html.includes('https://matthewksc1219.github.io/elder-care-card/'),
+    'med card link points to Pages');
+  ok(!html.includes("MED_CARD_URL='https://github.com/matthewksc1219/elder-care-card'"),
+    'med card old repo link removed');
+  ['thanksBtn','thanksPrintBtn','thanksTitle','thanksIntro','thanksPeriod7',
+   'thanksPeriod30','thanksLine','thanksClosing','thanksNote','selfCareTitle',
+   'selfCare1','selfCare2','selfCare3','selfCare4','selfCare5',
+   'selfCareClose','selfCareNever','selfCareHotline','faq22q','faq22a']
+   .forEach(k=>{
+    ok(langs.every(l=>typeof A.I18N[l][k]==='string'
+      &&A.I18N[l][k].length>0),'v2.8 string present all langs: '+k);
+  });
+  ok(A.I18N['zh-HK'].thanksNote.includes('唔排名'),
+    'thanks note says no ranking');
+  ok(A.I18N['zh-HK'].selfCare5.includes('182183'),
+    'self-care tip includes 182183 hotline');
+
   console.log(`\n${pass}/${pass + fail} unit tests passed`);
   process.exit(fail ? 1 : 0);
 })();

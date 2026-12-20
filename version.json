@@ -1,10 +1,10 @@
 {
- "version": "2.7.0",
+ "version": "2.8.0",
  "released": "2026-12-20",
  "url": "https://github.com/matthewksc1219/carehandover-hk",
  "notes": {
-  "zh-Hant": "v2.7：家屬分工一覽（一週／30 日摘要顯示每位家人交更次數、班表班次、待辦完成數，按姓名排序唔排名，唔好用嚟責怪家人）、月曆列印（歷史頁一鍵列印 A4 大字月曆貼雪櫃，交／診／辦標示加今日）、交更完整度提示（寫交更溫和提示邊啲未填，唔阻止儲存、唔扣分）。",
-  "zh-Hans": "v2.7：家属分工一览（一週／30 日摘要显示每位家人交更次数、班表班次、待办完成数，按姓名排序不排名，不要用来责怪家人）、月历列印（历史页一键列印 A4 大字月历贴雪柜，交／诊／办标示加今日）、交更完整度提示（写交更温和提示哪些未填，不阻止储存、不扣分）。",
-  "en": "v2.7: family sharing at a glance (weekly/30-day summary shows each family member's handovers, roster shifts and to-dos done, sorted by name and never ranked — not for blaming anyone); calendar printing (one-tap A4 large-print calendar from History for the fridge, with H/C/T marks and today); gentle handover completeness hints (points out blank items while writing, never blocks saving and never scores)."
+  "zh-Hant": "v2.8：家人感謝卡（分工一覽一撳生成感謝文字／大字卡，複製去 WhatsApp 或列印，唔排名）、照顧者自我照顧提示（開啟溫和輪換休息／飲水／替更／182183，可關閉或唔再顯示，唔做診斷）、安心藥卡連結更新去 Pages。",
+  "zh-Hans": "v2.8：家人感谢卡（分工一览一按生成感谢文字／大字卡，复制去 WhatsApp 或列印，不排名）、照顾者自我照顾提示（开启温和轮换休息／喝水／替班／182183，可关闭或不再显示，不做诊断）、安心药卡链接更新去 Pages。",
+  "en": "v2.8: family thank-you cards (one tap from sharing-at-a-glance to copy text for WhatsApp or print a large-print card, never ranked); gentle carer self-care reminders on opening (rest, water, asking for a shift, 182183; dismiss or never show, no diagnosis); Elder Med Card link updated to its Pages site."
  }
 }
