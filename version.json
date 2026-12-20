@@ -1,10 +1,10 @@
 {
- "version": "2.2.0",
+ "version": "2.3.0",
  "released": "2026-12-20",
  "url": "https://github.com/matthewksc1219/carehandover-hk",
  "notes": {
-  "zh-Hant": "v2.2：待辦到期日（@日期或跟進中心補、按到期排序、逾期／今日到期文字標示、開啟提示合併、唔推送）、空缺認領文字（一鍵複製貼 WhatsApp、唔包健康資料）、常用組合綁常用句（一撳連句填入唔重複）。",
-  "zh-Hans": "v2.2：待办到期日（@日期或跟进中心补、按到期排序、逾期／今日到期文字标示、开启提示合并、不推送）、空缺认领文字（一键复制贴 WhatsApp、不包健康资料）、常用组合绑常用句（一按连句填入不重复）。",
-  "en": "v2.2: to-do due dates (@date or set in the follow-up centre, sorted by due date, overdue/due-today labelled in words, merged into the opening prompt, no push), gap claim text (copy into WhatsApp, no health details), quick combinations can bind a common phrase (filled together, no duplicates)."
+  "zh-Hant": "v2.3：待辦到期 ICS 匯出（預設通用標題唔包內容、可選包內容連私隱警告、提醒時間可揀）、認領回覆貼返填班表（解析日期班次人名、預覽確認先以換班記錄填嗰日、解析唔到列出請手填）、常用組合綁多句常用句同標籤（一撳全填唔重複）。",
+  "zh-Hans": "v2.3：待办到期 ICS 导出（预设通用标题不包内容、可选包内容连私隐警告、提醒时间可选）、认领回复贴回填班表（解析日期班次人名、预览确认才以换班记录填那日、解析不到列出请手填）、常用组合绑多句常用句和标签（一按全填不重复）。",
+  "en": "v2.3: to-do due-date ICS export (generic titles by default, optional include-text with privacy warning, selectable reminder), paste claim replies to fill the roster (parses date/shift/name, preview before filling that date as a swap record, unparsed lines listed for manual entry), quick combinations bind multiple phrases and tags (filled together, no duplicates)."
  }
 }

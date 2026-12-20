@@ -759,8 +759,9 @@ ok(A.exportSingleElder(twoState, 'nope') === null && A.mergeSingleElder(twoState
   ok(claimText.includes('陳婆婆')&&claimText.includes('2026-12-21')
     &&claimText.includes('午')&&claimText.split('\n').length===claimGaps.total+3,
     'gap claim text lists date/shift/elder');
-  ok(!claimText.includes('大女')&&!claimText.includes('食藥'),
-    'gap claim text has no filled names or health details');
+  ok(!claimText.includes('2026-12-21 星期一 早班')&&!claimText.includes('食藥')
+    &&claimText.includes('12月25日 早班 大女'),
+    'gap claim text omits filled slots/health, footer shows reply example');
   ok(A.gapClaimText({thisWeek:[],nextWeek:[]},'陳婆婆','zh-HK')===''
     &&A.gapClaimText(null,'陳婆婆','en')==='','gap claim empty when no gaps');
   ok(A.gapClaimText(claimGaps,'Mrs Chan','en').includes('Mrs Chan'),
@@ -806,6 +807,135 @@ ok(A.exportSingleElder(twoState, 'nope') === null && A.mergeSingleElder(twoState
    'comboDel','comboRemember','faq15q','faq15a'].forEach(k=>{
     ok(langs.every(l=>typeof A.I18N[l][k]==='string' && A.I18N[l][k].length>0),
       'v2.1 string present all langs: '+k);
+  });
+
+  // v2.3 todo due-date ICS
+  const icsItems=[{text:'買紙巾,大包;唔好忘記',elder:'陳婆婆',due:'2026-12-25'},
+    {text:'無到期事項',elder:'陳婆婆',due:''},
+    {text:'壞日期',elder:'陳婆婆',due:'2026-02-30'}];
+  const todoIcs=A.buildTodoIcs(icsItems,{lang:'zh-HK'});
+  ok(!!todoIcs&&todoIcs.includes('BEGIN:VCALENDAR')
+    &&(todoIcs.match(/BEGIN:VEVENT/g)||[]).length===1
+    &&todoIcs.includes('DTSTART:20261225T090000')
+    &&todoIcs.includes('DTEND:20261225T093000'),'todo ics one event per due item');
+  ok(todoIcs.includes('SUMMARY:照顧待辦到期')&&!todoIcs.includes('買紙巾')
+    &&!todoIcs.includes('陳婆婆'),'todo ics generic title by default, no care details');
+  ok(todoIcs.includes('TRIGGER:-P1D'),'todo ics default reminder one day before');
+  const todoIcsIn=A.buildTodoIcs(icsItems,
+    {lang:'zh-HK',includeText:true,reminderMinutes:15,time:'08:30'});
+  ok(todoIcsIn.includes('陳婆婆：買紙巾\\,大包\\;唔好忘記')
+    &&todoIcsIn.includes('DTSTART:20261225T083000')
+    &&todoIcsIn.includes('TRIGGER:-PT15M'),
+    'todo ics opt-in includes text with escaping, custom time/reminder');
+  ok(A.buildTodoIcs(icsItems,{reminderMinutes:60}).includes('TRIGGER:-PT1H')
+    &&!A.buildTodoIcs(icsItems,{reminderMinutes:null}).includes('VALARM'),
+    'todo ics reminder choices incl none');
+  ok(A.buildTodoIcs([{text:'x',elder:'y',due:''}])===null
+    &&A.buildTodoIcs([])===null&&A.buildTodoIcs(null)===null,
+    'todo ics empty when nothing due');
+  ok(A.buildTodoIcs(icsItems,{lang:'en'}).includes('Care to-do due')
+    &&A.todoIcsEvents(icsItems,{lang:'zh-CN'})[0].summary==='照顾待办到期',
+    'todo ics generic title trilingual');
+  ok(A.todoIcsEvents(icsItems,{})[0].uid
+    ===A.todoIcsEvents(icsItems,{})[0].uid,'todo ics uid stable for re-import');
+  // v2.3 claim reply parsing
+  const reply=A.parseClaimReply(
+    '12月25日 早班 大女\n星期六 晚班 細仔得\n唔知講乜\n2026-12-25 早班 重複人',
+    '2026-12-20');
+  ok(reply.claims.length===2&&reply.claims[0].date==='2026-12-25'
+    &&reply.claims[0].shift==='morning'&&reply.claims[0].name==='大女'
+    &&reply.claims[1].date==='2026-12-26'&&reply.claims[1].shift==='evening'
+    &&reply.claims[1].name==='細仔','claim reply parses date/weekday/shift/name');
+  ok(reply.unmatched.length===1&&reply.unmatched[0]==='唔知講乜',
+    'claim reply reports unparsed lines, never guesses');
+  const waReply=A.parseClaimReply('[20/12/2026, 19:00] 阿May: 聽日 午班','2026-12-20');
+  ok(waReply.claims.length===1&&waReply.claims[0].date==='2026-12-21'
+    &&waReply.claims[0].shift==='noon'&&waReply.claims[0].name==='阿May',
+    'claim reply uses WhatsApp sender name and tomorrow');
+  ok(A.parseClaimReply('25/12 下午 阿May','2026-12-20').claims[0].date==='2026-12-25'
+    &&A.parseClaimReply('25/12 下午 阿May','2026-12-20').claims[0].shift==='noon'
+    &&A.parseClaimReply('2026-12-25 evening Tom can do it','2026-12-20')
+      .claims[0].name==='Tom','claim reply slash date and English shift/name');
+  ok(A.parseClaimReply('1月2日 早班 大女','2026-12-20').claims[0].date==='2027-01-02',
+    'claim reply month/day already passed rolls to next year');
+  ok(A.parseClaimReply('大女得閒','2026-12-20').claims.length===0
+    &&A.parseClaimReply('12月25日','2026-12-20').claims.length===0
+    &&A.parseClaimReply('','2026-12-20').claims.length===0,
+    'claim reply needs both date and shift');
+  const claimSt=A.defaultState();claimSt.rosters.elder1.mon.morning='大女';
+  const gapsBefore=A.rosterGaps(claimSt,'elder1','2026-12-20').total;
+  const claimPv=A.previewClaimReply(claimSt,'elder1',
+    '2026-12-21 早班 細仔\n2026-12-22 晚班 阿May\n2026-12-19 早班 過去人\n2026-12-23 午班',
+    '2026-12-20');
+  const pvConflict=claimPv.claims.find(c=>c.date==='2026-12-21');
+  const pvGap=claimPv.claims.find(c=>c.date==='2026-12-22');
+  ok(pvConflict.conflict&&pvConflict.current==='大女'
+    &&pvGap.isGap&&pvGap.applicable,
+    'claim preview flags conflict vs gap');
+  ok(claimPv.claims.some(c=>c.past&&!c.applicable)
+    &&claimPv.claims.some(c=>!c.name&&!c.applicable),
+    'claim preview past and nameless not applicable');
+  ok(claimSt.swaps.length===0,'claim preview does not write anything');
+  const claimRes=A.applyClaimReply(claimSt,'elder1',claimPv.claims,'2026-12-20');
+  ok(claimRes.applied===2&&claimSt.swaps.length===2
+    &&claimSt.swaps.every(sw=>sw.reason==='認領回覆')
+    &&claimSt.rosters.elder1.mon.morning==='大女',
+    'claim apply writes dated swaps, weekly template untouched');
+  ok(A.rosterGaps(claimSt,'elder1','2026-12-20').total===gapsBefore-1,
+    'claim apply fills the claimed gap');
+  ok(A.applyClaimReply(claimSt,'elder1',claimPv.claims,'2026-12-20').applied===0
+    &&claimSt.swaps.length===2,'claim apply idempotent');
+  const claimPv2=A.previewClaimReply(claimSt,'elder1',
+    '2026-12-22 晚班 阿May','2026-12-20');
+  ok(claimPv2.claims[0].already&&!claimPv2.claims[0].applicable,
+    'claim preview already-claimed flagged');
+  // v2.3 combo multiple phrases + tags
+  const multiSt=A.defaultState();
+  A.recordQuickCombo(multiSt,{from:'大女',to:'細仔',type:'daily',elderId:'elder1',
+    elder:'陳婆婆'},undefined,
+    {phrases:[{field:'watch',text:'夜晚陪去廁所'},{field:'todos',text:'買紙巾'},
+      {field:'watch',text:'夜晚陪去廁所'}],tags:['clinic','important','clinic']});
+  ok(multiSt.quickCombos[0].phrases.length===2
+    &&multiSt.quickCombos[0].phrase.text==='夜晚陪去廁所'
+    &&multiSt.quickCombos[0].tags.join(',')==='clinic,important',
+    'combo binds multiple phrases and tags deduped');
+  const multiDraft=A.blankEntry('daily');
+  multiDraft.watch='夜晚陪去廁所';multiDraft.tags=['visit'];
+  A.applyQuickCombo(multiDraft,multiSt.quickCombos[0]);
+  A.applyQuickCombo(multiDraft,multiSt.quickCombos[0]);
+  ok(multiDraft.watch==='夜晚陪去廁所'&&multiDraft.todos==='買紙巾'
+    &&multiDraft.tags.join(',')==='visit,clinic,important',
+    'combo apply fills all phrases/tags without duplicates');
+  A.recordQuickCombo(multiSt,{from:'大女',to:'細仔',type:'daily',elderId:'elder1',
+    elder:'陳婆婆',tags:['fall']});
+  ok(multiSt.quickCombos[0].phrases.length===2
+    &&multiSt.quickCombos[0].tags.join(',')==='clinic,important',
+    'auto-record without binding keeps phrases and tags');
+  const multiRt=A.validateImport(A.exportData(multiSt));
+  ok(multiRt.quickCombos[0].phrases.length===2
+    &&multiRt.quickCombos[0].tags.length===2,'combo phrases/tags survive backup');
+  const multiMerged=A.mergeSingleElder(A.defaultState(),
+    A.exportSingleElder(multiSt,'elder1'));
+  ok(!!multiMerged&&multiMerged.state.quickCombos[0].phrases.length===2
+    &&multiMerged.state.quickCombos[0].tags.length===2,
+    'combo phrases/tags survive single-elder merge');
+  const legacyCombo=A.sanitizeQuickCombo({from:'大女',to:'細仔',
+    phrase:{field:'watch',text:'舊句子'}});
+  ok(legacyCombo.phrases.length===1&&legacyCombo.tags.length===0
+    &&A.sanitizeComboPhrases('junk').length===0
+    &&A.sanitizeComboPhrases([{field:'bogus',text:'x'}])[0].field==='watch',
+    'legacy single-phrase combo migrates, sanitize guards');
+  ['todoIcsTitle','todoIcsNote','todoIcsInclude','todoIcsGenericTitle',
+   'todoIcsDesc','todoIcsReminder','todoIcsRem15','todoIcsRem60','todoIcsRemDay',
+   'todoIcsRemNone','todoIcsTime','todoIcsBtn','todoIcsPreview','todoIcsEmpty',
+   'todoIcsPrivacyWarn','claimReplyTitle','claimReplyNote','claimReplyPh',
+   'claimReplyParse','claimReplyPreviewTitle','claimReplyNone',
+   'claimReplyUnmatched','claimReplyConfirm','claimReplyDone','claimReplyNoName',
+   'claimReplyPast','claimReplyGap','claimReplyFilled','claimReplyAlready',
+   'claimReplySwapNote','comboBindTitle','comboBindPhrases','comboBindTags',
+   'comboBindNote','faq17q','faq17a'].forEach(k=>{
+    ok(langs.every(l=>typeof A.I18N[l][k]==='string' && A.I18N[l][k].length>0),
+      'v2.3 string present all langs: '+k);
   });
   console.log(`\n${pass}/${pass + fail} unit tests passed`);
   process.exit(fail ? 1 : 0);
