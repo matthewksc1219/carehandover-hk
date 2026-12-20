@@ -925,6 +925,117 @@ ok(A.exportSingleElder(twoState, 'nope') === null && A.mergeSingleElder(twoState
     &&A.sanitizeComboPhrases('junk').length===0
     &&A.sanitizeComboPhrases([{field:'bogus',text:'x'}])[0].field==='watch',
     'legacy single-phrase combo migrates, sanitize guards');
+
+  /* ---- v2.4 global search / versions / weekly print pack ---- */
+  const gsState=A.demoState('zh-HK');
+  gsState.rosters.elder1.tue.noon='大女（示範）';
+  const gs=A.globalSearch(gsState,'紙巾','zh-HK');
+  ok(gs.groups.entries.length>=1&&gs.groups.todos.length>=1
+    &&gs.groups.phrases.length>=1,'global search groups entries/todos/phrases');
+  const gsName=A.globalSearch(gsState,'大女','zh-HK');
+  ok(gsName.groups.roster.length>=1&&gsName.groups.entries.length>=1,
+    'global search finds roster names and handovers');
+  const gsTag=A.globalSearch(gsState,'重要','zh-HK');
+  ok(gsTag.groups.tags.length===1&&gsTag.groups.tags[0].tag==='important'
+    &&gsTag.groups.tags[0].count>=1,'global search finds tags by label');
+  ok(A.globalSearch(gsState,'','zh-HK').total===0
+    &&A.globalSearch(gsState,'不存在xyz','zh-HK').total===0
+    &&A.globalSearch(gsState,'陳婆婆 紙巾','zh-HK').groups.entries.length>=1,
+    'global search empty/no-match/multi-term');
+  ok(A.globalSearch(gsState,'tissue','en').total>=0
+    &&A.searchSnippet('前面文字紙巾後面文字',['紙巾']).includes('紙巾'),
+    'global search snippet');
+  // versions: edit keeps old, cap 10, restore reversible, backup roundtrip
+  const vState=A.defaultState();
+  const vEntry=A.blankEntry('daily');
+  Object.assign(vEntry,{id:'v1',elder:'陳婆婆',elderId:'elder1',
+    datetime:'2026-12-20T09:00',watch:'舊注意',todos:'買紙巾'});
+  vState.entries=[vEntry];
+  const vDraft=JSON.parse(JSON.stringify(vEntry));vDraft.watch='新注意';
+  const edited=A.applyEntryEdit(vState,vDraft,'2026-12-20T10:00:00.000Z');
+  ok(!!edited&&edited.watch==='新注意'&&edited.versions.length===1
+    &&edited.versions[0].entry.watch==='舊注意'
+    &&vState.entries.length===1,'entry edit keeps previous version in place');
+  const noChange=A.applyEntryEdit(vState,
+    JSON.parse(JSON.stringify(edited)),'2026-12-20T10:05:00.000Z');
+  ok(noChange.versions.length===1,'unchanged edit adds no version');
+  ok(A.entryDiff(edited.versions[0].entry,edited)
+    .some(d=>d.field==='watch'&&d.from==='舊注意'&&d.to==='新注意'),
+    'entry diff shows changed field');
+  const curEntry=vState.entries[0];
+  ok(A.restoreEntryVersion(curEntry,0,'2026-12-20T11:00:00.000Z')
+    &&curEntry.watch==='舊注意'&&curEntry.versions.length===2
+    &&curEntry.versions[0].entry.watch==='新注意',
+    'restore old version keeps current version first');
+  for(let i=0;i<15;i++){curEntry.watch='版本'+i;
+    A.pushEntryVersion(curEntry,'2026-12-20T12:00:00.000Z');}
+  ok(curEntry.versions.length===A.MAX_ENTRY_VERSIONS
+    &&curEntry.versions.every(v=>!v.entry.versions.length),
+    'versions capped at 10 without nesting');
+  const vRt=A.validateImport(A.exportData(vState));
+  ok(vRt.entries[0].versions.length===A.MAX_ENTRY_VERSIONS,
+    'versions survive full backup roundtrip');
+  const vSingle=A.mergeSingleElder(A.defaultState(),
+    A.exportSingleElder(vState,'elder1'));
+  ok(!!vSingle&&vSingle.state.entries[0].versions.length
+    ===A.MAX_ENTRY_VERSIONS,'versions survive single-elder backup');
+  const dirtyVer=A.sanitizeEntry({id:'x',elder:'陳婆婆',
+    versions:[{savedAt:'2026-12-20',entry:{id:'x',elder:'舊稱呼',
+      versions:[{savedAt:'nested',entry:{id:'x'}}]}},
+      {junk:true},null]});
+  ok(dirtyVer.versions.length===1
+    &&dirtyVer.versions[0].entry.versions.length===0,
+    'sanitize versions drops junk and nesting');
+  const ackEntry=Object.assign(A.blankEntry('daily'),
+    {id:'ackv',elder:'陳婆婆',datetime:'2026-12-20T09:00'});
+  A.applyAck([ackEntry],{id:'ackv',elder:'陳婆婆',
+    datetime:'2026-12-20T09:00',by:'細仔',at:'2026-12-20T18:00'});
+  ok(ackEntry.versions.length===1,'ack change keeps previous version');
+  const todoEntry=Object.assign(A.blankEntry('daily'),
+    {id:'tdv',elder:'陳婆婆',elderId:'elder1',
+     datetime:'2026-12-20T09:00',todos:'買紙巾'});
+  const todoItems=A.collectOpenTodos([todoEntry]);
+  A.completeTodo([todoEntry],todoItems[0]);
+  ok(todoEntry.versions.length===1
+    &&todoEntry.versions[0].entry.todos==='買紙巾',
+    'todo completion keeps previous version');
+  // weekly print pack: Mon-Sun entries, roster swap, open todos, footers
+  const packState=A.demoState('zh-HK');
+  packState.entries[0].datetime='2026-12-21T09:00'; // Monday
+  packState.entries[1].datetime='2026-12-20T09:00'; // previous Sunday
+  packState.rosters.elder1.mon.morning='大女';
+  packState.swaps=[{id:'sw1',elderId:'elder1',date:'2026-12-21',
+    shift:'morning',from:'大女',to:'細仔',reason:'',createdAt:''}];
+  const pack=A.weeklyPrintPack(packState,'elder1','zh-HK','2026-12-23');
+  ok(pack.from==='2026-12-21'&&pack.to==='2026-12-27'
+    &&pack.entryCount===1,'weekly pack covers Mon-Sun entries only');
+  ok(pack.pages.length===4
+    &&pack.pages.map(x=>x.kind).join(',')==='summary,roster,todos,entry'
+    &&pack.pages.every(x=>x.footer.includes('2.4.0')),
+    'weekly pack pages separated with privacy footer');
+  ok(pack.pages[1].lines.join(' ').includes('細仔')
+    &&pack.pages[1].lines.join(' ').includes('⇄'),
+    'weekly pack roster applies swap');
+  ok(pack.pages[2].lines.join(' ').includes('買紙巾')
+    &&pack.pages[0].lines.join(' ').includes('2026-12-21'),
+    'weekly pack summary and open todos');
+  const packEmpty=A.weeklyPrintPack(A.defaultState(),'elder1','en','2026-12-23');
+  ok(packEmpty.entryCount===0&&packEmpty.pages.length===4
+    &&packEmpty.pages[3].lines.join(' ').includes('No handovers'),
+    'weekly pack empty week still prints honestly');
+  ['tabSearch','searchTitle','searchNote','globalSearchPh','searchNone',
+   'searchCount','searchGroupEntries','searchGroupTodos','searchGroupRoster',
+   'searchGroupPhrases','searchGroupTags','searchAllElders','editEntry',
+   'editingTitle','editingNote','editCancel','versionsBtn','versionsTitle',
+   'versionsNote','versionSavedAt','versionRestore','versionRestoreConfirm',
+   'versionRestored','versionNoDiff','versionCurrent','versionOld',
+   'weekPackBtn','weekPackTitle','weekPackNote','weekPackSummary',
+   'weekPackRoster','weekPackTodos','weekPackEntries','weekPackNone',
+   'weekPackRange','weekPackCount','faq18q','faq18a'].forEach(k=>{
+    ok(langs.every(l=>typeof A.I18N[l][k]==='string' && A.I18N[l][k].length>0),
+      'v2.4 string present all langs: '+k);
+  });
+
   ['todoIcsTitle','todoIcsNote','todoIcsInclude','todoIcsGenericTitle',
    'todoIcsDesc','todoIcsReminder','todoIcsRem15','todoIcsRem60','todoIcsRemDay',
    'todoIcsRemNone','todoIcsTime','todoIcsBtn','todoIcsPreview','todoIcsEmpty',
