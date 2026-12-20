@@ -1011,7 +1011,7 @@ ok(A.exportSingleElder(twoState, 'nope') === null && A.mergeSingleElder(twoState
     &&pack.entryCount===1,'weekly pack covers Mon-Sun entries only');
   ok(pack.pages.length===4
     &&pack.pages.map(x=>x.kind).join(',')==='summary,roster,todos,entry'
-    &&pack.pages.every(x=>x.footer.includes('2.4.0')),
+    &&pack.pages.every(x=>x.footer.includes(A.APP_VERSION)),
     'weekly pack pages separated with privacy footer');
   ok(pack.pages[1].lines.join(' ').includes('細仔')
     &&pack.pages[1].lines.join(' ').includes('⇄'),
@@ -1023,6 +1023,145 @@ ok(A.exportSingleElder(twoState, 'nope') === null && A.mergeSingleElder(twoState
   ok(packEmpty.entryCount===0&&packEmpty.pages.length===4
     &&packEmpty.pages[3].lines.join(' ').includes('No handovers'),
     'weekly pack empty week still prints honestly');
+
+  // v2.5 clinic summary: last 30 days only, trend counts, med rate,
+  // incidents, open todos, editable questions, honest empty
+  const csState=A.defaultState();
+  csState.elders=[{id:'elder1',name:'陳婆婆',archived:false}];
+  const mk=(id,dt,extra)=>Object.assign(A.blankEntry('daily'),
+    {id:id,elder:'陳婆婆',elderId:'elder1',datetime:dt},extra||{});
+  csState.entries=[
+   mk('cs-old','2026-11-01T09:00',{spirit:'low',incident:'舊事件唔應入',
+     meds:{morning:'not',noon:'',evening:'',bedtime:''}}),
+   mk('cs-1','2026-12-01T09:00',{spirit:'low',sleep:'ok',
+     incident:'下晝差啲跣倒，無跌低',todos:'買紙巾',
+     questions:'夜晚瞓得唔好？',
+     meds:{morning:'taken',noon:'not',evening:'na',bedtime:''}}),
+   mk('cs-2','2026-12-19T09:00',{spirit:'good',sleep:'low',
+     incident:'',todos:'約覆診車 @2026-12-22\n✓ 已買藥',
+     questions:'藥物要唔要調整？',
+     nextAppt:'2026-12-23 10:00 示範醫院覆診',
+     meds:{morning:'taken',noon:'taken',evening:'',bedtime:''}})];
+  const cs=A.clinicSummary(csState,'elder1','zh-HK','2026-12-20');
+  ok(cs.from==='2026-11-21'&&cs.to==='2026-12-20'&&cs.count===2,
+    'clinic summary covers last 30 days only');
+  ok(cs.status.spirit.low===1&&cs.status.spirit.lowEarlier===1
+    &&cs.status.spirit.lowRecent===0&&cs.status.sleep.lowRecent===1,
+    'clinic summary status trend recent vs earlier counts');
+  ok(cs.meds.taken===3&&cs.meds.not===1&&cs.rate===75
+    &&cs.meds.byShift.noon.not===1,
+    'clinic summary medication tick rate and by shift');
+  ok(cs.incidents.length===1&&cs.incidents[0].text.includes('跣倒')
+    &&!cs.lines.join(' ').includes('舊事件'),
+    'clinic summary incidents in range only');
+  ok(cs.todos.length===2&&cs.questions.length===2
+    &&cs.nextAppt.includes('2026-12-23'),
+    'clinic summary open todos questions next appointment');
+  ok(cs.lines.join(' ').includes('唔係醫療建議')
+    &&cs.lines.join(' ').includes('唔判斷病情'),
+    'clinic summary disclaimer not medical advice');
+  A.setClinicQuestions(csState,'elder1','新問題一\n新問題二');
+  const cs2=A.clinicSummary(csState,'elder1','zh-HK','2026-12-20');
+  ok(cs2.questions.join(',')==='新問題一,新問題二',
+    'clinic questions editable and stored per elder');
+  const csRt=A.validateImport(A.exportData(csState));
+  ok(csRt.clinicQuestions.elder1==='新問題一\n新問題二',
+    'clinic questions survive full backup');
+  const csSingle=A.mergeSingleElder(A.defaultState(),
+    A.exportSingleElder(csState,'elder1'));
+  ok(!!csSingle&&csSingle.state.clinicQuestions.elder1
+    ==='新問題一\n新問題二','clinic questions survive single backup');
+  const csEmpty=A.clinicSummary(A.defaultState(),'elder1','en','2026-12-20');
+  ok(csEmpty.count===0&&csEmpty.rate===null
+    &&csEmpty.lines.join(' ').includes('nothing to summarise'),
+    'clinic summary empty honest no fake figures');
+  ok(A.clinicSummary(csState,'elder1','en','2026-12-20')
+    .lines.join(' ').includes('not medical advice'),
+    'clinic summary English disclaimer');
+  // v2.5 saved searches: recent dedupe/cap, favorites toggle, remove, backup
+  let recent=[];
+  recent=A.addRecentSearch(recent,'紙巾');
+  recent=A.addRecentSearch(recent,'覆診');
+  recent=A.addRecentSearch(recent,'紙巾');
+  ok(recent.join(',')==='紙巾,覆診','recent search dedupe moves to front');
+  for(let i=0;i<15;i++)recent=A.addRecentSearch(recent,'關鍵字'+i);
+  ok(recent.length===A.MAX_SEARCH_RECENT,'recent search capped');
+  ok(A.addRecentSearch(recent,'  ').length===A.MAX_SEARCH_RECENT,
+    'blank search not recorded');
+  let fav=A.toggleFavoriteSearch([],'重要');
+  ok(fav.added&&fav.list.join(',')==='重要','favorite search added');
+  fav=A.toggleFavoriteSearch(fav.list,'重要');
+  ok(!fav.added&&fav.list.length===0,'favorite search toggled off');
+  ok(A.removeSearchTerm(['紙巾','覆診'],'紙巾').join(',')==='覆診'
+    &&A.sanitizeSearchList([' 紙巾 ','紙巾','',123]).join(',')==='紙巾',
+    'search term remove and sanitize');
+  const ssState=A.defaultState();
+  ssState.searchRecent=['紙巾'];ssState.searchFavorites=['重要'];
+  const ssRt=A.validateImport(A.exportData(ssState));
+  ok(ssRt.searchRecent[0]==='紙巾'&&ssRt.searchFavorites[0]==='重要',
+    'saved searches survive backup roundtrip');
+  const ssOld=A.validateImport({entries:[]});
+  ok(Array.isArray(ssOld.searchRecent)&&ssOld.searchRecent.length===0
+    &&typeof ssOld.clinicQuestions==='object',
+    'old backup without v2.5 fields imports cleanly');
+  // v2.5 data health: orphan/duplicate/expired/backup/storage/mismatch
+  const dhState=A.defaultState();
+  dhState.elders=[{id:'elder1',name:'陳婆婆',archived:false}];
+  const dhE=mk('dh1','2026-12-19T09:00',{watch:'注意',photoCount:1});
+  const dhDup=JSON.parse(JSON.stringify(dhE));dhDup.id='dh2';
+  dhDup.photoCount=0;
+  dhState.entries=[dhE,dhDup];
+  dhState.trash=[{entry:mk('dh-trash','2026-11-01T09:00'),
+    deletedAt:'2026-11-01T10:00:00.000Z'}];
+  dhState.lastBackupAt='2026-11-01T10:00:00.000Z';
+  const dh=A.dataHealthCheck(dhState,[
+    {id:'ph1',entryId:'dh1',size:100},
+    {id:'ph-orphan',entryId:'gone',size:200},
+    {id:'ph-trash',entryId:'dh-trash',size:50}],
+    '2026-12-20T10:00:00.000Z');
+  const dhItem=k=>dh.items.find(x=>x.key===k);
+  ok(dh.orphanCount===1&&dhItem('orphanPhotos').ids[0]==='ph-orphan'
+    &&dhItem('orphanPhotos').bytes===200,
+    'health orphan photos excludes trash photos');
+  ok(dh.duplicateCount===1&&dhItem('duplicates').groups===1,
+    'health duplicate handovers detected');
+  ok(dh.expiredTrashCount===1&&dhItem('expiredTrash').level==='warn',
+    'health expired trash detected');
+  ok(dh.backup.level==='stale'&&dhItem('backup').level==='warn',
+    'health stale backup warned');
+  ok(dhItem('storage').estBytes>350&&dhItem('integrity').count===0
+    &&dhItem('photoMismatch').count===0,
+    'health storage estimate integrity photo match');
+  const dhMismatch=A.dataHealthCheck(dhState,[],
+    '2026-12-20T10:00:00.000Z');
+  ok(dhMismatch.items.find(x=>x.key==='photoMismatch').count===1,
+    'health photo count mismatch detected');
+  const dhCleanState=A.defaultState();
+  dhCleanState.lastBackupAt='2026-12-20T09:00:00.000Z';
+  const dhClean=A.dataHealthCheck(dhCleanState,[],
+    '2026-12-20T10:00:00.000Z');
+  ok(dhClean.warnCount===0,'health clean state no warnings');
+  ok(dhState.entries.length===2&&dhState.trash.length===1,
+    'health check never deletes anything');
+  ['clinicSumBtn','clinicSumTitle','clinicSumNote','clinicSumRange',
+   'clinicSumCount','clinicSumStatus','clinicSumTrend','clinicSumMeds',
+   'clinicSumIncidents','clinicSumNoIncident','clinicSumIncidentMore',
+   'clinicSumTodos','clinicSumQuestions','clinicSumQuestionsPh',
+   'clinicSumNone','clinicSumNext','clinicSumPrint','clinicSumCopy',
+   'clinicSumDisclaimer','searchRecent','searchFavorites','searchFavAdd',
+   'searchFavRemove','searchClearRecent','searchClearFavorites',
+   'searchRecentNone','searchFavNone','searchSavedNote','searchRemoveOne',
+   'healthTitle','healthNote','healthRun','healthOk','healthWarnCount',
+   'healthOrphanPhotos','healthOrphanFix','healthDuplicates',
+   'healthDuplicatesFix','healthExpiredTrash','healthExpiredTrashFix',
+   'healthBackup','healthBackupFix','healthStorage','healthStorageFix',
+   'healthIntegrity','healthIntegrityFix','healthPhotoMismatch',
+   'healthPhotoMismatchFix','healthGo','healthFixNow','healthItemOk',
+   'healthCount','faq19q','faq19a'].forEach(k=>{
+    ok(langs.every(l=>typeof A.I18N[l][k]==='string' && A.I18N[l][k].length>0),
+      'v2.5 string present all langs: '+k);
+  });
+
   ['tabSearch','searchTitle','searchNote','globalSearchPh','searchNone',
    'searchCount','searchGroupEntries','searchGroupTodos','searchGroupRoster',
    'searchGroupPhrases','searchGroupTags','searchAllElders','editEntry',

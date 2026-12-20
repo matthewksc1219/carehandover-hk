@@ -1,4 +1,4 @@
-# CareHandover HK v2.4.0
+# CareHandover HK v2.5.0
 
 One clear page for family caregiver handover, visits and clinic appointments:
 who is handing over, how today went, medicine ticked off, what the next shift
@@ -38,6 +38,9 @@ Trademark checks not yet done. GitHub + GitHub Pages only, no Cloudflare.
 Tests: `node tests/run-tests.js`, `python3 tests/browser_test.py`, `python3 scripts/check.py`.
 Licence: MIT, see `LICENSE`.
 
+- **One-page clinic summary (v2.5)**: last 30 days of status trends, medication tick rate, falls/discomfort records, open to-dos and an editable questions-for-the-doctor list on one page; large-type print/copy, no AI, not medical advice.
+- **Recent + saved searches (v2.5)**: tap a recent or saved keyword to search again, clear any time, device-only.
+- **Data health check (v2.5)**: one tap in Settings checks orphan photos, duplicate handovers, expired recycle-bin items, old backups and storage, with fix guidance and no automatic deletion.
 - v1.2: compact QR, takeover confirmation, roster/appointment ICS export, learning centre and pilot pack, copy-as-template, print footer.
 - v1.4: on-device photo attachments (max 4 per sheet, compressed into IndexedDB, never uploaded or in QR/copied text, optional print thumbnails and encrypted-backup inclusion, deleted if browser data is cleared), appointment countdown with leaving-home checklist (not an official HA record), copy last week's swaps + roster templates (preview first), backup health reminder.
 - v1.5: template personalisation (one-tap quick phrases, status item on/off and rename, default receiver/time), weekly charts (on-device bars + text version, statistics only, no scoring or diagnosis), encrypted one-elder backup (preview on import, never overwrites other elders), home quick-entry ordering.

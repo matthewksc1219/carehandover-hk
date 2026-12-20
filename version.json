@@ -1,10 +1,10 @@
 {
- "version": "2.4.0",
+ "version": "2.5.0",
  "released": "2026-12-20",
  "url": "https://github.com/matthewksc1219/carehandover-hk",
  "notes": {
-  "zh-Hant": "v2.4：全域搜尋（一個搜尋框本機搵交更單／待辦／班表人名／常用句／標籤，結果分組一撳跳去，唔上傳）、交更單版本歷史（可直接修改，每次修改前自動保留舊版最多 10 版，逐欄對照還原，備份包埋）、一週列印包（今週摘要／班表／待辦／交更單逐頁列印，每頁私隱頁尾）。",
-  "zh-Hans": "v2.4：全域搜寻（一个搜寻框本机找交更单／待办／班表人名／常用句／标签，结果分组一按跳去，不上传）、交更单版本历史（可直接修改，每次修改前自动保留旧版最多 10 版，逐栏对照还原，备份包埋）、一週列印包（今週摘要／班表／待办／交更单逐页列印，每页私隐页尾）。",
-  "en": "v2.4: search everything (one on-device search box for handovers, to-dos, roster names, quick phrases and tags; grouped results, tap to jump, never uploaded); handover version history (edit in place, previous version kept automatically before every change up to 10 versions, field-by-field compare and restore, included in backups); weekly print pack (this week's summary, roster, to-dos and handovers, one section per page with a privacy footer)."
+  "zh-Hant": "v2.5：覆診前一頁摘要（最近 30 日狀態趨勢／食藥剔率／跌倒不適紀錄／未完成待辦／可編輯想問醫生清單，大字列印複製，唔用 AI、唔係醫療建議）、搜尋最近關鍵字＋收藏（一撳重搜、可清除、只存裝置）、資料健康檢查（孤兒相片／重複交更單／過期回收站／備份太舊／儲存空間，逐項講點修、唔自動刪嘢）。",
+  "zh-Hans": "v2.5：复诊前一页摘要（最近 30 日状态趋势／服药勾选率／跌倒不适纪录／未完成待办／可编辑想问医生清单，大字列印复制，不用 AI、不是医疗建议）、搜寻最近关键字＋收藏（一按重搜、可清除、只存装置）、资料健康检查（孤儿相片／重复交更单／过期回收站／备份太旧／储存空间，逐项讲点修、不自动删东西）。",
+  "en": "v2.5: one-page summary before the clinic visit (last 30 days of status trends, medication tick rate, falls/discomfort records, open to-dos and an editable questions-for-the-doctor list; large-type print and copy, no AI, not medical advice); recent and saved searches (tap to search again, clear any time, device-only); data health check (orphan photos, duplicate handovers, expired recycle-bin items, old backups and storage, with fix guidance and no automatic deletion)."
  }
 }
