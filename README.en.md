@@ -1,4 +1,4 @@
-# CareHandover HK v1.3.0
+# CareHandover HK v1.4.0
 
 One clear page for family caregiver handover, visits and clinic appointments:
 who is handing over, how today went, medicine ticked off, what the next shift
@@ -39,4 +39,5 @@ Tests: `node tests/run-tests.js`, `python3 tests/browser_test.py`, `python3 scri
 Licence: MIT, see `LICENSE`.
 
 - v1.2: compact QR, takeover confirmation, roster/appointment ICS export, learning centre and pilot pack, copy-as-template, print footer.
+- v1.4: on-device photo attachments (max 4 per sheet, compressed into IndexedDB, never uploaded or in QR/copied text, optional print thumbnails and encrypted-backup inclusion, deleted if browser data is cleared), appointment countdown with leaving-home checklist (not an official HA record), copy last week's swaps + roster templates (preview first), backup health reminder.
 - v1.3: optional QR PIN protection (4–6 digit PIN encryption, honestly labelled as casual-scan protection only, not strong encryption), multiple elder profiles (add/rename/archive, automatic migration), shift swap records (roster marker, ICS uses swapped carer, weekly count).

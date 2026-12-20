@@ -199,6 +199,66 @@ ok(swapRt.swaps.length === 1 && swapRt.swaps[0].to === '細仔', 'swaps backup r
 });
 ok(A.validPin('1234') && A.validPin('123456') && !A.validPin('123') && !A.validPin('12a4'), 'PIN format validation');
 
+
+// v1.4 photo attachments (pure logic + memory store mock)
+ok(A.MAX_PHOTOS_PER_ENTRY === 4, 'photo limit is 4 per entry');
+ok(A.photoTargetSize(4000, 3000).w === 1280 && A.photoTargetSize(4000, 3000).h === 960, 'photo compress downscales to 1280');
+ok(A.photoTargetSize(800, 600).w === 800, 'small photo not upscaled');
+ok(A.photoTargetSize(600, 4000).h === 1280, 'portrait photo capped');
+let photos = [];
+for (let i = 0; i < 4; i++) photos = A.addPhotoMeta(photos, {id:'p'+i, entryId:'e1', name:'a.jpg', size:1000});
+ok(photos.length === 4 && !A.canAddPhoto(photos, 'e1'), 'fifth photo refused');
+ok(A.addPhotoMeta(photos, {id:'p9', entryId:'e1', size:10}) === null, 'add beyond limit returns null');
+ok(A.canAddPhoto(photos, 'e2'), 'other entry can still add photos');
+ok(A.sanitizePhotoMeta({id:'x', entryId:'e1', size:A.PHOTO_MAX_BYTES + 1}) === null, 'oversize photo meta rejected');
+ok(A.sanitizePhotoMeta({entryId:'e1'}) === null, 'photo meta without id rejected');
+ok(A.photoUsageBytes(photos) === 4000 && A.formatBytes(1536) === '1.5 KB', 'photo usage bytes + format');
+ok(A.removePhotoMeta(photos, 'p0').length === 3, 'photo remove');
+const photoEntry = A.blankEntry('daily'); photoEntry.elder = '陳婆婆'; photoEntry.photoCount = 2;
+ok(A.sheetLines(photoEntry, 'zh-HK').join(' ').includes('附件相片 2 張'), 'sheet notes photo count only');
+ok(!A.encodeEntryForQr(photoEntry).includes('photo') && !A.encodeEntryForQr(photoEntry).includes('data:image'), 'QR payload has no photo data');
+ok(A.sanitizeEntry({elder:'x', photoCount:99, prep:{slip:true, evil:true}}).photoCount === 4, 'photoCount clamped');
+ok(A.sanitizeEntry({elder:'x', prep:{slip:true}}).prep.slip === true, 'prep checklist sanitized');
+ok(A.demoState('zh-HK').entries.every(e => !e.photoCount), 'demo has no real photos');
+
+// v1.4 appointment countdown
+ok(A.apptCountdown('2026-12-23 10:00 示範醫院', '2026-12-20').days === 3, 'countdown 3 days');
+ok(A.apptCountdown('2026-12-20', '2026-12-20').kind === 'today', 'countdown today');
+ok(A.apptCountdown('2026-12-21', '2026-12-20').kind === 'tomorrow', 'countdown tomorrow');
+ok(A.apptCountdown('2026-12-18', '2026-12-20').days === -2, 'countdown past');
+ok(A.apptCountdown('下星期二', '2026-12-20') === null, 'countdown needs a real date');
+const apptEntries = [{nextAppt:'2026-12-25 10:00'}, {nextAppt:'2026-12-22 09:00'}, {nextAppt:'2026-12-01'}];
+ok(A.nextAppointment(apptEntries, '2026-12-20').date === '2026-12-22', 'next appointment picks soonest future');
+ok(A.nextAppointment([{nextAppt:'2026-12-01'}], '2026-12-20').kind === 'past', 'past appointment shown as passed');
+
+// v1.4 copy last week swaps + roster templates
+const lastWeek = [
+  {id:'s1', elderId:'elder1', date:'2026-12-15', shift:'morning', from:'大女', to:'細仔', reason:'返工'},
+  {id:'s2', elderId:'elder1', date:'2026-12-20', shift:'noon', from:'細仔', to:'大女'},
+  {id:'s3', elderId:'other', date:'2026-12-16', shift:'evening', from:'x', to:'y'}];
+const copied = A.copyLastWeekSwaps(lastWeek, 'elder1', '2026-12-23');
+ok(copied.length === 2 && copied[0].date === '2026-12-22' && copied[1].date === '2026-12-27', 'copy last week swaps +7 days');
+const withDup = lastWeek.concat([{id:'s4', elderId:'elder1', date:'2026-12-22', shift:'morning', from:'大女', to:'細仔'}]);
+ok(A.copyLastWeekSwaps(withDup, 'elder1', '2026-12-23').length === 1, 'copy skips duplicates already this week');
+ok(A.copyLastWeekSwaps([], 'elder1', '2026-12-23').length === 0, 'copy empty last week');
+const tpl = A.sanitizeRosterTemplate({name:'平日組合', elderId:'elder1', roster:{mon:{morning:'大女', noon:'', evening:'細仔'}}});
+ok(tpl && tpl.roster.mon.morning === '大女' && tpl.roster.tue.morning === '', 'roster template sanitized');
+ok(A.sanitizeRosterTemplate({name:'  '}) === null, 'template needs a name');
+const tplRt = A.validateImport(A.exportData(Object.assign(A.defaultState(), {rosterTemplates:[tpl], lastBackupAt:'2026-12-20T10:00:00.000Z'})));
+ok(tplRt.rosterTemplates.length === 1 && tplRt.lastBackupAt.startsWith('2026-12-20'), 'templates + backup date roundtrip');
+ok(!('photos' in A.exportData(Object.assign(A.defaultState(), {photos:[{id:'x'}]}))), 'plain export never embeds photos');
+
+// v1.4 backup health
+ok(A.backupHealth('', '2026-12-20').level === 'never', 'backup health never');
+ok(A.backupHealth('2026-12-20T09:00:00Z', '2026-12-20').level === 'today', 'backup health today');
+ok(A.backupHealth('2026-12-01', '2026-12-20').level === 'stale', 'backup health stale >14d');
+ok(A.backupHealth('2026-12-15', '2026-12-20').level === 'ok', 'backup health ok');
+
+// v1.4 strings
+['photoTitle','photoNote','apptCountTitle','prepSlip','copyLastWeek','tplRosterTitle','backupHealth','faq8q','faq8a'].forEach(k=>{
+  ok(langs.every(l=>typeof A.I18N[l][k]==='string' && A.I18N[l][k].length>0), 'v1.4 string present all langs: '+k);
+});
+
 // v1.1 encrypted backup (async)
 (async () => {
   const enc = await A.encryptBackup(A.exportData(demo), 'correct-horse-1');
@@ -233,6 +293,21 @@ ok(A.validPin('1234') && A.validPin('123456') && !A.validPin('123') && !A.validP
   let badPinCaught = false;
   try { await A.pinProtectPayload(pinPayload, '12'); } catch (e) { badPinCaught = true; }
   ok(badPinCaught, 'short PIN rejected');
+
+  // v1.4 memory photo store (IndexedDB contract mock)
+  const store = A.createMemoryPhotoStore();
+  for (let i = 0; i < 4; i++) await store.put({id:'m'+i, entryId:'e1', name:'a.jpg', size:500, blob:'x'});
+  ok((await store.list()).length === 4, 'memory photo store holds 4');
+  let fullCaught = false;
+  try { await store.put({id:'m9', entryId:'e1', size:10}); } catch (e) { fullCaught = e.message === 'photo-full'; }
+  ok(fullCaught, 'memory store enforces 4-photo limit');
+  await store.removeForEntry('e1');
+  ok((await store.list()).length === 0, 'memory store removeForEntry');
+  const encPhotos = await A.encryptBackup(Object.assign(A.exportData(demo),
+    {photos:[{id:'ph1', entryId:demo.entries[0].id, name:'藥袋.jpg', size:100, dataUrl:'data:image/jpeg;base64,AAAA'}]}), 'correct-horse-1');
+  ok(!JSON.stringify(encPhotos).includes('藥袋'), 'encrypted backup with photos hides names');
+  const backPhotos = await A.decryptBackup(encPhotos, 'correct-horse-1');
+  ok(backPhotos.photos.length === 1 && backPhotos.photos[0].id === 'ph1', 'encrypted photo backup roundtrip');
   console.log(`\n${pass}/${pass + fail} unit tests passed`);
   process.exit(fail ? 1 : 0);
 })();
