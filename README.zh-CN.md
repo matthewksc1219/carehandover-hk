@@ -1,4 +1,4 @@
-# 照顾者交更本 CareHandover HK v1.0.0
+# 照顾者交更本 CareHandover HK v1.1.0
 
 家庭照顾者交更、探访、复诊「一页纸」：谁交更、今日状态、服药了没、下一班注意，一页讲清。
 大字列印贴雪柜、复制文字贴去 WhatsApp、广东话朗读。配合「护老伴 CareMate HK」和「安心药卡」。
@@ -25,3 +25,6 @@
 
 测试：`node tests/run-tests.js`、`python3 tests/browser_test.py`、`python3 scripts/check.py`。
 授权：MIT，见 `LICENSE`。
+
+## v1.1 新增
+七种范本（新增出院首日、夜间、家佣、院舍探访后）、QR 接力预览＋系统分享、AES-GCM 加密备份、一周摘要、轮值班表、广东话语音输入、待办跟进提示。本地优先零上传、冇广告、MIT 开源。

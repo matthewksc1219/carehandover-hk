@@ -72,5 +72,50 @@ manifest.icons.forEach(i => ok(fs.existsSync(path.join(ROOT, i.src)), 'icon exis
 ok(fs.existsSync(path.join(ROOT, 'LICENSE')), 'LICENSE exists');
 ok(fs.readFileSync(path.join(ROOT, 'LICENSE'), 'utf8').includes('MIT License'), 'MIT license text');
 
-console.log(`\n${pass}/${pass + fail} unit tests passed`);
-process.exit(fail ? 1 : 0);
+// v1.1 templates
+ok(A.TEMPLATES.length === 7, 'seven templates');
+ok(A.sanitizeEntry({type:'night',elder:'x'}).type === 'night', 'night template kept');
+ok(A.sanitizeEntry({type:'helper',elder:'x'}).type === 'helper', 'helper template kept');
+ok(A.sheetLines(A.sanitizeEntry({type:'discharge',elder:'陳婆婆'}),'zh-HK').join(' ').includes('出院'), 'discharge sheet label');
+
+// v1.1 weekly summary
+const wk = A.weeklySummary(demo.entries);
+ok(wk.count === 2, 'weekly count');
+ok(wk.rate === 67, 'weekly med rate 67%');
+ok(wk.todos.length === 2 && wk.todos[0].text.includes('紙巾'), 'weekly open todos');
+ok(A.weeklySummary([], undefined).count === 0, 'weekly empty safe');
+ok(A.weeklySummary(demo.entries, '2030-01-01').count === 0, 'weekly excludes old entries');
+
+// v1.1 QR relay
+const short = A.blankEntry('daily'); short.elder='陳婆婆'; short.from='大女'; short.to='細仔'; short.watch='夜晚陪去廁所'; short.todos='買紙巾|尿片';
+const payload = A.encodeEntryForQr(short);
+const dec = A.decodeEntryFromQr(payload);
+ok(dec && dec.elder === '陳婆婆' && dec.watch.includes('夜晚'), 'qr payload roundtrip');
+ok(dec && dec.todos.includes('買紙巾|尿片'), 'qr pipe escaping roundtrip');
+ok(!!A.qrEncode(A.qrUrlForEntry(short)), 'qr short sheet encodes');
+ok(A.qrEncode('A'.repeat(400)) === null, 'qr oversize returns null (honest too-long)');
+ok(A.decodeEntryFromQr('!!!not-base64!!!') === null, 'qr garbage rejected');
+const longE = A.blankEntry('daily'); longE.elder='陳婆婆'; longE.watch='長'.repeat(300);
+ok(A.qrEncode(A.qrUrlForEntry(longE)) === null, 'qr long sheet too long detected');
+
+// v1.1 roster roundtrip
+const withRoster = A.defaultState(); withRoster.roster.mon.morning='大女'; withRoster.roster.sun.evening='細仔';
+const rtRoster = A.validateImport(A.exportData(withRoster));
+ok(rtRoster.roster.mon.morning === '大女' && rtRoster.roster.sun.evening === '細仔', 'roster backup roundtrip');
+
+// v1.1 encrypted backup (async)
+(async () => {
+  const enc = await A.encryptBackup(A.exportData(demo), 'correct-horse-1');
+  ok(enc.encrypted === true && enc.kdf === 'PBKDF2-SHA256', 'encrypted backup format');
+  ok(!JSON.stringify(enc).includes('陳婆婆'), 'ciphertext hides elder name');
+  const back = await A.decryptBackup(enc, 'correct-horse-1');
+  ok(A.validateImport(back).entries.length === demo.entries.length, 'encrypted roundtrip');
+  let wrongCaught = false;
+  try { await A.decryptBackup(enc, 'wrong-password'); } catch (e) { wrongCaught = true; }
+  ok(wrongCaught, 'wrong password rejected');
+  let plainCaught = false;
+  try { await A.decryptBackup({hello:1}, 'whatever1'); } catch (e) { plainCaught = true; }
+  ok(plainCaught, 'non-encrypted file rejected by decrypt');
+  console.log(`\n${pass}/${pass + fail} unit tests passed`);
+  process.exit(fail ? 1 : 0);
+})();

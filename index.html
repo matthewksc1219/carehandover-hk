@@ -52,6 +52,7 @@ textarea{min-height:84px;resize:vertical}
 .sheet ul{margin:4px 0;padding-left:1.3em}
 .sheet p{margin:4px 0;overflow-wrap:anywhere}
 .entry{border:1px solid var(--line);border-radius:16px;padding:16px;margin:0 0 12px}
+.qrbox{text-align:center;margin:16px 0}.qrbox canvas{max-width:min(320px,86vw);height:auto;border:12px solid #fff;background:#fff}table.roster{width:100%;border-collapse:collapse}table.roster th,table.roster td{border:1px solid var(--line);padding:8px;text-align:left}table.roster input{min-height:48px}.voiceRow{display:flex;gap:8px;align-items:center;margin-top:6px}
 .entry .row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
 .tag{display:inline-block;background:var(--chip);border:1px solid var(--line);border-radius:999px;padding:2px 12px;font-size:.9rem}
 .linkcard{display:block;border:2px solid var(--line);border-radius:16px;padding:16px;margin:0 0 12px;color:var(--ink);text-decoration:none;background:var(--card)}
@@ -99,24 +100,30 @@ footer{margin-top:24px}
 <dialog id="dlg"></dialog>
 <script>
 'use strict';
-const APP_VERSION='1.0.0';
+const APP_VERSION='1.1.0';
 const STORE_KEY='carehandover-hk-v1';
 const PREF_KEY='carehandover-hk-prefs';
 const CARE_MATE_URL='https://matthewksc1219.github.io/caremate-hk/';
 const MED_CARD_URL='https://github.com/matthewksc1219/elder-care-card';
+const HOMEHELPER_URL='https://matthewksc1219.github.io/homehelper-talk-cards-hk/';
+const APP_URL='https://matthewksc1219.github.io/carehandover-hk/';
 const I18N={
-'zh-HK':{skip:'跳到主要內容',appName:'照顧者交更本 CareHandover HK',tagline:'交更・探訪・覆診，一頁紙講清。',simpleMode:'一般模式',advancedMode:'進階模式',font:'字體',contrast:'高對比',reduceMotion:'減少動畫',tabWrite:'寫交更',tabSheet:'一頁紙',tabHistory:'歷史',tabEmergency:'緊急卡',tabSettings:'設定與備份',writeToday:'✏️ 寫今日交更',writeIntro:'揀範本，逐格填少少就得。唔肯定嘅留空，唔好估。建議用化名稱呼長者，唔好寫身份證號碼。',tplDaily:'日常交更',tplVisit:'探訪前準備',tplClinic:'覆診陪診',dateTime:'日期時間',fromWho:'交出者（邊個交更）',toWho:'接手者（邊個接手）',elderName:'長者稱呼（建議化名）',statusTitle:'今日狀態（溫和記錄，唔係診斷）',spirit:'精神',appetite:'食慾',sleep:'睡眠',emotion:'情緒',activity:'活動',optGood:'幾好',optOk:'一般',optLow:'差啲',optNa:'未觀察',medsTitle:'食咗藥未（只勾選，唔寫藥名劑量建議）',medMorning:'早',medNoon:'午',medEvening:'晚',medBedtime:'睡前',medTaken:'食咗 ✓',medNotYet:'未食',medNa:'唔適用',medWarn:'漏服點處理請問醫生或藥劑師，唔好自己加減藥。',food:'飲水進食',foodPh:'例如：飲咗約 4 杯水，午餐食咗半碗飯',toilet:'如廁',toiletPh:'例如：去咗 3 次，暢順',incident:'跌倒／不適事件（只記錄）',incidentPh:'例如：下晝 3 點差啲跣倒，無跌低，之後坐低休息',incidentWarn:'如有受傷、胸痛、呼吸困難或神志不清，立即打 999。',todos:'待辦事項',todosPh:'一行一項，例如：買紙巾',watch:'下一班注意',watchPh:'例如：夜晚起身去廁所要陪',nextAppt:'覆診／探訪安排',nextApptPh:'例如：下星期二上午 10 點，示範醫院覆診',bring:'要帶嘅嘢',bringPh:'一行一項，例如：覆診紙、藥袋、身份證',questions:'想問醫生嘅問題',questionsPh:'一行一項',postNote:'診後筆記（照抄醫生指示）',saveEntry:'儲存交更單',makeSheet:'生成一頁紙 →',saved:'已儲存 ✓',needElder:'請先填長者稱呼（化名都可以）。',sheetTitle:'一頁紙交更單',noEntry:'未有交更單。先去「寫交更」填一張，或者用示範資料試下。',printA4:'🖨️ 列印 A4 大字（貼雪櫃）',copyText:'📋 複製文字版（貼去 WhatsApp）',copied:'已複製，貼去訊息自己傳送就得 ✓',copyFail:'複製唔到，請長按文字手動複製。',readAloud:'🔊 朗讀一頁紙',stopRead:'⏹ 停止朗讀',readNote:'朗讀用裝置內置語音（廣東話視裝置支援），唔上傳任何文字。',historyTitle:'交更歷史',searchPh:'搜尋稱呼、交出者、內容…',filterAll:'全部範本',del:'刪除',confirmDel:'確定刪除呢張交更單？無備份就救唔返。',view:'睇一頁紙',emptyHistory:'未有紀錄。',demo:'用示範資料試下',clearDemo:'清除示範資料',demoNote:'示範資料係虛構，唔係醫療建議。',emergencyTitle:'緊急聯絡小卡',familyName:'家人稱呼',familyPhone:'家人電話',clinicName:'常用診所／醫院',clinicPhone:'診所電話',hotline:'照顧者支援專線（24 小時，社工接聽）',hotlineNote:'社會福利署委聘東華三院營辦，免費。查證：2026-12-20。',emergency999:'緊急打 999',printWallet:'🖨️ 列印銀包卡',saveCard:'儲存聯絡卡',callNow:'打畀佢',settingsTitle:'設定與備份',privacy:'私隱：所有資料只存喺你部裝置（瀏覽器 localStorage），唔上傳、唔追蹤、無廣告、無帳號。匯出檔案包含照顧資料，請小心保管。換裝置或清除瀏覽器資料前，請先備份。',disclaimer:'重要：本程式只係交更備忘，唔提供醫療建議，唔判斷病情或藥物。請跟醫生同藥劑師指示；身體唔舒服請問醫護，緊急致電 999。唔聲稱同步醫健通或 HA Go。',exportJson:'匯出備份（JSON）',importJson:'匯入備份（JSON）',exportWarn:'匯出檔包含照顧資料，確定要匯出？請存喺安全地方，唔好隨便傳畀人。',importDone:'匯入完成 ✓',importFail:'匯入失敗：檔案格式唔啱，資料無改變。',partnerTitle:'配合護老伴／安心藥卡',partnerNote:'可匯入護老伴或安心藥卡嘅備份 JSON，讀取長者稱呼、覆診同藥物提醒欄位填入交更單。呢個係手動匯入，唔係即時同步；唔識嘅欄位會忽略。',importPartner:'匯入護老伴／安心藥卡備份',partnerPreview:'匯入預覽',partnerApply:'套用到交更單',partnerNone:'檔案入面搵唔到可讀取嘅稱呼、覆診或藥物欄位。',careMateDesc:'護老伴 CareMate HK：藥物庫存、覆診陪診清單、社區資源、緊急聯絡卡。',medCardDesc:'安心藥卡 Elder Med Card：今日食藥大字卡、覆診倒數、緊急聯絡。',openApp:'開程式 ↗',customTitle:'自訂欄位（進階）',customNote:'加自己成日要記嘅欄位，例如「血壓記錄（照抄量度數字）」。唔好用嚟做診斷。',customPh:'欄位名稱',addCustom:'加欄位',batchExport:'批量匯出全部交更（文字檔）',integrity:'資料完整性檢查',integrityOk:'檢查完成：紀錄格式正常。',integrityBad:'發現 {n} 張紀錄格式有問題，建議匯出備份後檢查。',clearAll:'清除所有資料',confirmClear:'確定清除所有交更紀錄同聯絡卡？無備份就救唔返。',offlineNote:'首次開啟需要網絡，之後可離線使用。',updateAvail:'有新版本 {v} 可以更新。',updateNow:'更新',updateLater:'稍後 7 日',updateSkip:'跳過呢個版本',version:'版本',aiNote:'本程式唔接外部 AI、唔收集 API Key，照顧資料永遠唔上傳。',sheetFrom:'交出',sheetTo:'接手',sheetStatus:'今日狀態',sheetMeds:'食藥',sheetFood:'飲水進食',sheetToilet:'如廁',sheetIncident:'事件',sheetTodos:'待辦',sheetWatch:'下一班注意',sheetNext:'覆診／探訪',sheetBring:'要帶',sheetQuestions:'想問醫生',sheetPost:'診後筆記',none:'（未填）',walletTitle:'緊急聯絡卡',entriesCount:'共 {n} 張交更單',langName:'繁體'},
-'zh-CN':{skip:'跳到主要内容',appName:'照顾者交更本 CareHandover HK',tagline:'交更・探访・复诊，一页纸讲清。',simpleMode:'一般模式',advancedMode:'进阶模式',font:'字体',contrast:'高对比',reduceMotion:'减少动画',tabWrite:'写交更',tabSheet:'一页纸',tabHistory:'历史',tabEmergency:'紧急卡',tabSettings:'设定与备份',writeToday:'✏️ 写今日交更',writeIntro:'选范本，逐格填少少就可以。不确定的留空，不要估。建议用化名称呼长者，不要写身份证号码。',tplDaily:'日常交更',tplVisit:'探访前准备',tplClinic:'复诊陪诊',dateTime:'日期时间',fromWho:'交出者（谁交更）',toWho:'接手者（谁接手）',elderName:'长者称呼（建议化名）',statusTitle:'今日状态（温和记录，不是诊断）',spirit:'精神',appetite:'食欲',sleep:'睡眠',emotion:'情绪',activity:'活动',optGood:'挺好',optOk:'一般',optLow:'差些',optNa:'未观察',medsTitle:'服药了没（只勾选，不写药名剂量建议）',medMorning:'早',medNoon:'午',medEvening:'晚',medBedtime:'睡前',medTaken:'服了 ✓',medNotYet:'未服',medNa:'不适用',medWarn:'漏服怎么处理请问医生或药剂师，不要自己加减药。',food:'饮水进食',foodPh:'例如：喝了约 4 杯水，午餐吃了半碗饭',toilet:'如厕',toiletPh:'例如：去了 3 次，畅顺',incident:'跌倒／不适事件（只记录）',incidentPh:'例如：下午 3 点差点滑倒，没跌倒，之后坐下休息',incidentWarn:'如有受伤、胸痛、呼吸困难或神志不清，立即打 999。',todos:'待办事项',todosPh:'一行一项，例如：买纸巾',watch:'下一班注意',watchPh:'例如：夜晚起身去厕所要陪',nextAppt:'复诊／探访安排',nextApptPh:'例如：下星期二上午 10 点，示范医院复诊',bring:'要带的东西',bringPh:'一行一项，例如：复诊纸、药袋、身份证',questions:'想问医生的问题',questionsPh:'一行一项',postNote:'诊后笔记（照抄医生指示）',saveEntry:'储存交更单',makeSheet:'生成一页纸 →',saved:'已储存 ✓',needElder:'请先填长者称呼（化名也可以）。',sheetTitle:'一页纸交更单',noEntry:'未有交更单。先去「写交更」填一张，或用示范资料试试。',printA4:'🖨️ 列印 A4 大字（贴雪柜）',copyText:'📋 复制文字版（贴去 WhatsApp）',copied:'已复制，贴去讯息自己传送就可以 ✓',copyFail:'复制不到，请长按文字手动复制。',readAloud:'🔊 朗读一页纸',stopRead:'⏹ 停止朗读',readNote:'朗读用装置内置语音（广东话视装置支援），不上传任何文字。',historyTitle:'交更历史',searchPh:'搜寻称呼、交出者、内容…',filterAll:'全部范本',del:'删除',confirmDel:'确定删除这张交更单？无备份就救不回。',view:'看一页纸',emptyHistory:'未有纪录。',demo:'用示范资料试试',clearDemo:'清除示范资料',demoNote:'示范资料是虚构，不是医疗建议。',emergencyTitle:'紧急联络小卡',familyName:'家人称呼',familyPhone:'家人电话',clinicName:'常用诊所／医院',clinicPhone:'诊所电话',hotline:'照顾者支援专线（24 小时，社工接听）',hotlineNote:'社会福利署委聘东华三院营办，免费。查证：2026-12-20。',emergency999:'紧急打 999',printWallet:'🖨️ 列印钱包卡',saveCard:'储存联络卡',callNow:'打给他',settingsTitle:'设定与备份',privacy:'隐私：所有资料只存在你的装置（浏览器 localStorage），不上传、不追踪、无广告、无帐号。导出文件包含照顾资料，请小心保管。换装置或清除浏览器资料前，请先备份。',disclaimer:'重要：本程式只是交更备忘，不提供医疗建议，不判断病情或药物。请跟医生和药剂师指示；身体不舒服请问医护，紧急致电 999。不声称同步医健通或 HA Go。',exportJson:'导出备份（JSON）',importJson:'汇入备份（JSON）',exportWarn:'导出档包含照顾资料，确定要导出？请存在安全地方，不要随便传给人。',importDone:'汇入完成 ✓',importFail:'汇入失败：文件格式不对，资料无改变。',partnerTitle:'配合护老伴／安心药卡',partnerNote:'可汇入护老伴或安心药卡的备份 JSON，读取长者称呼、复诊和药物提醒栏位填入交更单。这是手动汇入，不是即时同步；不认识的栏位会忽略。',importPartner:'汇入护老伴／安心药卡备份',partnerPreview:'汇入预览',partnerApply:'套用到交更单',partnerNone:'文件里面找不到可读取的称呼、复诊或药物栏位。',careMateDesc:'护老伴 CareMate HK：药物库存、复诊陪诊清单、社区资源、紧急联络卡。',medCardDesc:'安心药卡 Elder Med Card：今日服药大字卡、复诊倒数、紧急联络。',openApp:'开程式 ↗',customTitle:'自订栏位（进阶）',customNote:'加自己经常要记的栏位，例如「血压记录（照抄量度数字）」。不要用来做诊断。',customPh:'栏位名称',addCustom:'加栏位',batchExport:'批量导出全部交更（文字档）',integrity:'资料完整性检查',integrityOk:'检查完成：纪录格式正常。',integrityBad:'发现 {n} 张纪录格式有问题，建议导出备份后检查。',clearAll:'清除所有资料',confirmClear:'确定清除所有交更纪录和联络卡？无备份就救不回。',offlineNote:'首次开启需要网络，之后可离线使用。',updateAvail:'有新版本 {v} 可以更新。',updateNow:'更新',updateLater:'稍后 7 天',updateSkip:'跳过这个版本',version:'版本',aiNote:'本程式不接外部 AI、不收集 API Key，照顾资料永远不上传。',sheetFrom:'交出',sheetTo:'接手',sheetStatus:'今日状态',sheetMeds:'服药',sheetFood:'饮水进食',sheetToilet:'如厕',sheetIncident:'事件',sheetTodos:'待办',sheetWatch:'下一班注意',sheetNext:'复诊／探访',sheetBring:'要带',sheetQuestions:'想问医生',sheetPost:'诊后笔记',none:'（未填）',walletTitle:'紧急联络卡',entriesCount:'共 {n} 张交更单',langName:'简体'},
-en:{skip:'Skip to main content',appName:'CareHandover HK',tagline:'Handover, visits and appointments — one clear page.',simpleMode:'Simple mode',advancedMode:'Advanced mode',font:'Font size',contrast:'High contrast',reduceMotion:'Reduce motion',tabWrite:'Write',tabSheet:'One page',tabHistory:'History',tabEmergency:'Emergency card',tabSettings:'Settings & backup',writeToday:'✏️ Write today’s handover',writeIntro:'Pick a template and fill in a little at a time. Leave unsure items blank — do not guess. Use a nickname for the elder; never enter ID numbers.',tplDaily:'Daily handover',tplVisit:'Before a visit',tplClinic:'Clinic escort',dateTime:'Date & time',fromWho:'Handing over (from)',toWho:'Taking over (to)',elderName:'Elder’s name (nickname suggested)',statusTitle:'Today’s state (gentle notes, not a diagnosis)',spirit:'Energy',appetite:'Appetite',sleep:'Sleep',emotion:'Mood',activity:'Activity',optGood:'Good',optOk:'Fair',optLow:'Lower',optNa:'Not observed',medsTitle:'Medicine taken? (tick only — no dose advice)',medMorning:'Morning',medNoon:'Noon',medEvening:'Evening',medBedtime:'Bedtime',medTaken:'Taken ✓',medNotYet:'Not yet',medNa:'N/A',medWarn:'Ask a doctor or pharmacist about missed doses. Never adjust medicine yourself.',food:'Food & drink',foodPh:'e.g. about 4 cups of water; half a bowl of rice at lunch',toilet:'Toilet',toiletPh:'e.g. 3 times, no difficulty',incident:'Fall / feeling unwell (record only)',incidentPh:'e.g. nearly slipped at 3 pm, did not fall, sat down to rest',incidentWarn:'If injured, chest pain, breathing difficulty or confusion: call 999 at once.',todos:'To do',todosPh:'One per line, e.g. buy tissues',watch:'Watch next shift',watchPh:'e.g. accompany night toilet trips',nextAppt:'Appointment / visit plan',nextApptPh:'e.g. next Tue 10 am, demo hospital follow-up',bring:'Things to bring',bringPh:'One per line, e.g. appointment slip, medicine bags, ID',questions:'Questions for the doctor',questionsPh:'One per line',postNote:'Post-visit notes (copy doctor instructions)',saveEntry:'Save handover',makeSheet:'Make one page →',saved:'Saved ✓',needElder:'Please enter the elder’s name or nickname first.',sheetTitle:'One-page handover',noEntry:'No handover yet. Write one first, or try the demo data.',printA4:'🖨️ Print A4 large print (fridge)',copyText:'📋 Copy text (paste into WhatsApp)',copied:'Copied — paste into a message and send it yourself ✓',copyFail:'Copy failed. Long-press the text to copy manually.',readAloud:'🔊 Read the page aloud',stopRead:'⏹ Stop reading',readNote:'Reading uses the device voice (Cantonese depends on device support). No text is uploaded.',historyTitle:'Handover history',searchPh:'Search name, person, content…',filterAll:'All templates',del:'Delete',confirmDel:'Delete this handover? Without a backup it cannot be recovered.',view:'View page',emptyHistory:'No records yet.',demo:'Try demo data',clearDemo:'Clear demo data',demoNote:'Demo data is fictional, not medical advice.',emergencyTitle:'Emergency contact card',familyName:'Family contact name',familyPhone:'Family phone',clinicName:'Usual clinic / hospital',clinicPhone:'Clinic phone',hotline:'Carer Support Hotline (24h, social workers)',hotlineNote:'Run by Tung Wah Group of Hospitals for the Social Welfare Department. Free. Checked 2026-12-20.',emergency999:'Emergency: call 999',printWallet:'🖨️ Print wallet card',saveCard:'Save contact card',callNow:'Call',settingsTitle:'Settings & backup',privacy:'Privacy: all data stays on this device (browser localStorage). Nothing is uploaded or tracked. No ads, no account. Exported files contain care data — keep them safe. Back up before changing devices or clearing browser data.',disclaimer:'Important: this app is only a handover notebook. It gives no medical advice and does not judge conditions or medicines. Follow your doctor and pharmacist; ask medical staff if unwell, call 999 in an emergency. It does not claim to sync with eHealth or HA Go.',exportJson:'Export backup (JSON)',importJson:'Import backup (JSON)',exportWarn:'The export contains care data. Export anyway? Store it safely and do not share casually.',importDone:'Import complete ✓',importFail:'Import failed: wrong file format. Nothing changed.',partnerTitle:'Works with CareMate HK / Elder Med Card',partnerNote:'Import a CareMate HK or Elder Med Card backup JSON to fill in the elder’s name, appointment and medicine reminder fields. This is manual import, not live sync; unknown fields are ignored.',importPartner:'Import CareMate / Med Card backup',partnerPreview:'Import preview',partnerApply:'Apply to handover',partnerNone:'No readable name, appointment or medicine fields found in that file.',careMateDesc:'CareMate HK: medicine stock, escort checklists, community resources, emergency card.',medCardDesc:'Elder Med Card: today’s medicine in large print, appointment countdown, emergency contacts.',openApp:'Open app ↗',customTitle:'Custom fields (advanced)',customNote:'Add fields you record often, e.g. “Blood pressure (copy the reading)”. Never use them to diagnose.',customPh:'Field name',addCustom:'Add field',batchExport:'Export all handovers (text file)',integrity:'Data integrity check',integrityOk:'Check complete: records look well-formed.',integrityBad:'Found {n} malformed records. Export a backup, then review.',clearAll:'Clear all data',confirmClear:'Clear all handovers and the contact card? Without a backup this cannot be undone.',offlineNote:'First opening needs a network connection; afterwards it works offline.',updateAvail:'A new version {v} is available.',updateNow:'Update',updateLater:'Remind in 7 days',updateSkip:'Skip this version',version:'Version',aiNote:'This app connects to no external AI and collects no API keys. Care data is never uploaded.',sheetFrom:'From',sheetTo:'To',sheetStatus:'Today’s state',sheetMeds:'Medicine',sheetFood:'Food & drink',sheetToilet:'Toilet',sheetIncident:'Incident',sheetTodos:'To do',sheetWatch:'Watch next shift',sheetNext:'Appointment / visit',sheetBring:'Bring',sheetQuestions:'Ask the doctor',sheetPost:'Post-visit notes',none:'(blank)',walletTitle:'Emergency contact card',entriesCount:'{n} handovers',langName:'English'}};
+'zh-HK':{skip:'跳到主要內容',appName:'照顧者交更本 CareHandover HK',tagline:'交更・探訪・覆診，一頁紙講清。',simpleMode:'一般模式',advancedMode:'進階模式',font:'字體',contrast:'高對比',reduceMotion:'減少動畫',tabWrite:'寫交更',tabSheet:'一頁紙',tabHistory:'歷史',tabEmergency:'緊急卡',tabSettings:'設定與備份',writeToday:'✏️ 寫今日交更',writeIntro:'揀範本，逐格填少少就得。唔肯定嘅留空，唔好估。建議用化名稱呼長者，唔好寫身份證號碼。',tplDaily:'日常交更',tplVisit:'探訪前準備',tplClinic:'覆診陪診',dateTime:'日期時間',fromWho:'交出者（邊個交更）',toWho:'接手者（邊個接手）',elderName:'長者稱呼（建議化名）',statusTitle:'今日狀態（溫和記錄，唔係診斷）',spirit:'精神',appetite:'食慾',sleep:'睡眠',emotion:'情緒',activity:'活動',optGood:'幾好',optOk:'一般',optLow:'差啲',optNa:'未觀察',medsTitle:'食咗藥未（只勾選，唔寫藥名劑量建議）',medMorning:'早',medNoon:'午',medEvening:'晚',medBedtime:'睡前',medTaken:'食咗 ✓',medNotYet:'未食',medNa:'唔適用',medWarn:'漏服點處理請問醫生或藥劑師，唔好自己加減藥。',food:'飲水進食',foodPh:'例如：飲咗約 4 杯水，午餐食咗半碗飯',toilet:'如廁',toiletPh:'例如：去咗 3 次，暢順',incident:'跌倒／不適事件（只記錄）',incidentPh:'例如：下晝 3 點差啲跣倒，無跌低，之後坐低休息',incidentWarn:'如有受傷、胸痛、呼吸困難或神志不清，立即打 999。',todos:'待辦事項',todosPh:'一行一項，例如：買紙巾',watch:'下一班注意',watchPh:'例如：夜晚起身去廁所要陪',nextAppt:'覆診／探訪安排',nextApptPh:'例如：下星期二上午 10 點，示範醫院覆診',bring:'要帶嘅嘢',bringPh:'一行一項，例如：覆診紙、藥袋、身份證',questions:'想問醫生嘅問題',questionsPh:'一行一項',postNote:'診後筆記（照抄醫生指示）',saveEntry:'儲存交更單',makeSheet:'生成一頁紙 →',saved:'已儲存 ✓',needElder:'請先填長者稱呼（化名都可以）。',sheetTitle:'一頁紙交更單',noEntry:'未有交更單。先去「寫交更」填一張，或者用示範資料試下。',printA4:'🖨️ 列印 A4 大字（貼雪櫃）',copyText:'📋 複製文字版（貼去 WhatsApp）',copied:'已複製，貼去訊息自己傳送就得 ✓',copyFail:'複製唔到，請長按文字手動複製。',readAloud:'🔊 朗讀一頁紙',stopRead:'⏹ 停止朗讀',readNote:'朗讀用裝置內置語音（廣東話視裝置支援），唔上傳任何文字。',historyTitle:'交更歷史',searchPh:'搜尋稱呼、交出者、內容…',filterAll:'全部範本',del:'刪除',confirmDel:'確定刪除呢張交更單？無備份就救唔返。',view:'睇一頁紙',emptyHistory:'未有紀錄。',demo:'用示範資料試下',clearDemo:'清除示範資料',demoNote:'示範資料係虛構，唔係醫療建議。',emergencyTitle:'緊急聯絡小卡',familyName:'家人稱呼',familyPhone:'家人電話',clinicName:'常用診所／醫院',clinicPhone:'診所電話',hotline:'照顧者支援專線（24 小時，社工接聽）',hotlineNote:'社會福利署委聘東華三院營辦，免費。查證：2026-12-20。',emergency999:'緊急打 999',printWallet:'🖨️ 列印銀包卡',saveCard:'儲存聯絡卡',callNow:'打畀佢',settingsTitle:'設定與備份',privacy:'私隱：所有資料只存喺你部裝置（瀏覽器 localStorage），唔上傳、唔追蹤、無廣告、無帳號。匯出檔案包含照顧資料，請小心保管。換裝置或清除瀏覽器資料前，請先備份。',disclaimer:'重要：本程式只係交更備忘，唔提供醫療建議，唔判斷病情或藥物。請跟醫生同藥劑師指示；身體唔舒服請問醫護，緊急致電 999。唔聲稱同步醫健通或 HA Go。',exportJson:'匯出備份（JSON）',importJson:'匯入備份（JSON）',exportWarn:'匯出檔包含照顧資料，確定要匯出？請存喺安全地方，唔好隨便傳畀人。',importDone:'匯入完成 ✓',importFail:'匯入失敗：檔案格式唔啱，資料無改變。',partnerTitle:'配合護老伴／安心藥卡',partnerNote:'可匯入護老伴或安心藥卡嘅備份 JSON，讀取長者稱呼、覆診同藥物提醒欄位填入交更單。呢個係手動匯入，唔係即時同步；唔識嘅欄位會忽略。',importPartner:'匯入護老伴／安心藥卡備份',partnerPreview:'匯入預覽',partnerApply:'套用到交更單',partnerNone:'檔案入面搵唔到可讀取嘅稱呼、覆診或藥物欄位。',careMateDesc:'護老伴 CareMate HK：藥物庫存、覆診陪診清單、社區資源、緊急聯絡卡。',medCardDesc:'安心藥卡 Elder Med Card：今日食藥大字卡、覆診倒數、緊急聯絡。',openApp:'開程式 ↗',customTitle:'自訂欄位（進階）',customNote:'加自己成日要記嘅欄位，例如「血壓記錄（照抄量度數字）」。唔好用嚟做診斷。',customPh:'欄位名稱',addCustom:'加欄位',batchExport:'批量匯出全部交更（文字檔）',integrity:'資料完整性檢查',integrityOk:'檢查完成：紀錄格式正常。',integrityBad:'發現 {n} 張紀錄格式有問題，建議匯出備份後檢查。',clearAll:'清除所有資料',confirmClear:'確定清除所有交更紀錄同聯絡卡？無備份就救唔返。',offlineNote:'首次開啟需要網絡，之後可離線使用。',updateAvail:'有新版本 {v} 可以更新。',updateNow:'更新',updateLater:'稍後 7 日',updateSkip:'跳過呢個版本',version:'版本',aiNote:'本程式唔接外部 AI、唔收集 API Key，照顧資料永遠唔上傳。',sheetFrom:'交出',sheetTo:'接手',sheetStatus:'今日狀態',sheetMeds:'食藥',sheetFood:'飲水進食',sheetToilet:'如廁',sheetIncident:'事件',sheetTodos:'待辦',sheetWatch:'下一班注意',sheetNext:'覆診／探訪',sheetBring:'要帶',sheetQuestions:'想問醫生',sheetPost:'診後筆記',none:'（未填）',walletTitle:'緊急聯絡卡',entriesCount:'共 {n} 張交更單',tplDischarge:'出院回家首日',tplNight:'夜間交更',tplHelper:'家傭交更',tplCarehome:'院舍探訪後記錄',tabWeek:'一週摘要',tabRoster:'輪值班表',shareBtn:'📤 分享一頁紙',qrBtn:'🔳 QR 接力傳遞',qrTitle:'QR 接力（一頁紙預覽）',qrNote:'接手人掃碼即開預覽，資料只放喺 QR 連結入面（# 之後），唔經伺服器。掃到嘅人就睇到內容，請當面交收，唔好公開貼。',qrTooLong:'呢張一頁紙太長，QR 放唔晒。請改用複製文字版，或者加密匯出檔傳遞。',qrPreviewNote:'呢個係掃碼開啟嘅預覽，唔會自動儲存。要保存請撳下面掣。',qrSave:'儲存呢張交更單',close:'關閉',encExport:'🔐 加密匯出備份',encImport:'匯入加密備份',encPw:'備份密碼（至少 6 個字元）',encPw2:'再入一次密碼確認',encPwShort:'密碼太短，請用至少 6 個字元。',encPwMismatch:'兩次密碼唔一樣，請再入。',encWrong:'密碼唔啱，或者檔案損壞。資料無改變。',encDone:'加密匯出完成，請記住密碼——唔記得就救唔返。',encNote:'加密備份用 AES-GCM 加密，密碼只喺你部裝置用，唔上傳。明文匯出仍然可用，但任何人開到檔案就睇到內容。',weekTitle:'一週摘要（過去 7 日）',weekNote:'只做統計，唔診斷、唔判斷病情。食藥完成率只計有勾選嘅時段。',weekCount:'交更次數',weekStatus:'狀態分佈',weekMeds:'食藥勾選',weekRate:'完成率',weekTodos:'未完成待辦（跟進清單）',weekNone:'過去 7 日未有交更紀錄。',rosterTitle:'輪值班表（一週）',rosterNote:'填邊個接手早／午／晚班，列印貼雪櫃。只存本機。',shiftMorning:'早班',shiftNoon:'午班',shiftEvening:'晚班',dayMon:'星期一',dayTue:'星期二',dayWed:'星期三',dayThu:'星期四',dayFri:'星期五',daySat:'星期六',daySun:'星期日',rosterSave:'儲存班表',rosterPrint:'🖨️ 列印班表貼雪櫃',voiceBtn:'🎙️ 語音輸入',voiceListening:'聆聽緊…講完會自動填入',voiceUnsupported:'呢部裝置／瀏覽器唔支援語音輸入，請打字。',voiceNote:'語音輸入用裝置／瀏覽器內置辨識，本程式唔儲存、唔上傳錄音；辨識服務點處理聲音視乎瀏覽器供應商，敏感內容建議打字。',todoPopupTitle:'待辦跟進',todoPopupNote:'以下係最近交更單入面未跟進嘅待辦，今日提你一次。',todoDismiss:'知道喇',todoSnooze:'今日唔再提',helperLinkDesc:'家傭溝通圖卡 HomeHelper Talk Cards HK：廣東話／Tagalog／Bahasa 圖卡溝通。',dischargeHint:'出院首日：照抄出院指示、覆診期、藥物安排（跟醫生指示，唔好自己改）。',nightHint:'夜間交更：瞓覺、起夜、夜晚要注意嘅事寫清楚。',helperHint:'家傭交更：用簡單句子，一次講一件事；可配合家傭溝通圖卡。',carehomeHint:'院舍探訪後：見到嘅情況、職員講過嘅安排、要跟進嘅事。',langName:'繁體'},
+'zh-CN':{skip:'跳到主要内容',appName:'照顾者交更本 CareHandover HK',tagline:'交更・探访・复诊，一页纸讲清。',simpleMode:'一般模式',advancedMode:'进阶模式',font:'字体',contrast:'高对比',reduceMotion:'减少动画',tabWrite:'写交更',tabSheet:'一页纸',tabHistory:'历史',tabEmergency:'紧急卡',tabSettings:'设定与备份',writeToday:'✏️ 写今日交更',writeIntro:'选范本，逐格填少少就可以。不确定的留空，不要估。建议用化名称呼长者，不要写身份证号码。',tplDaily:'日常交更',tplVisit:'探访前准备',tplClinic:'复诊陪诊',dateTime:'日期时间',fromWho:'交出者（谁交更）',toWho:'接手者（谁接手）',elderName:'长者称呼（建议化名）',statusTitle:'今日状态（温和记录，不是诊断）',spirit:'精神',appetite:'食欲',sleep:'睡眠',emotion:'情绪',activity:'活动',optGood:'挺好',optOk:'一般',optLow:'差些',optNa:'未观察',medsTitle:'服药了没（只勾选，不写药名剂量建议）',medMorning:'早',medNoon:'午',medEvening:'晚',medBedtime:'睡前',medTaken:'服了 ✓',medNotYet:'未服',medNa:'不适用',medWarn:'漏服怎么处理请问医生或药剂师，不要自己加减药。',food:'饮水进食',foodPh:'例如：喝了约 4 杯水，午餐吃了半碗饭',toilet:'如厕',toiletPh:'例如：去了 3 次，畅顺',incident:'跌倒／不适事件（只记录）',incidentPh:'例如：下午 3 点差点滑倒，没跌倒，之后坐下休息',incidentWarn:'如有受伤、胸痛、呼吸困难或神志不清，立即打 999。',todos:'待办事项',todosPh:'一行一项，例如：买纸巾',watch:'下一班注意',watchPh:'例如：夜晚起身去厕所要陪',nextAppt:'复诊／探访安排',nextApptPh:'例如：下星期二上午 10 点，示范医院复诊',bring:'要带的东西',bringPh:'一行一项，例如：复诊纸、药袋、身份证',questions:'想问医生的问题',questionsPh:'一行一项',postNote:'诊后笔记（照抄医生指示）',saveEntry:'储存交更单',makeSheet:'生成一页纸 →',saved:'已储存 ✓',needElder:'请先填长者称呼（化名也可以）。',sheetTitle:'一页纸交更单',noEntry:'未有交更单。先去「写交更」填一张，或用示范资料试试。',printA4:'🖨️ 列印 A4 大字（贴雪柜）',copyText:'📋 复制文字版（贴去 WhatsApp）',copied:'已复制，贴去讯息自己传送就可以 ✓',copyFail:'复制不到，请长按文字手动复制。',readAloud:'🔊 朗读一页纸',stopRead:'⏹ 停止朗读',readNote:'朗读用装置内置语音（广东话视装置支援），不上传任何文字。',historyTitle:'交更历史',searchPh:'搜寻称呼、交出者、内容…',filterAll:'全部范本',del:'删除',confirmDel:'确定删除这张交更单？无备份就救不回。',view:'看一页纸',emptyHistory:'未有纪录。',demo:'用示范资料试试',clearDemo:'清除示范资料',demoNote:'示范资料是虚构，不是医疗建议。',emergencyTitle:'紧急联络小卡',familyName:'家人称呼',familyPhone:'家人电话',clinicName:'常用诊所／医院',clinicPhone:'诊所电话',hotline:'照顾者支援专线（24 小时，社工接听）',hotlineNote:'社会福利署委聘东华三院营办，免费。查证：2026-12-20。',emergency999:'紧急打 999',printWallet:'🖨️ 列印钱包卡',saveCard:'储存联络卡',callNow:'打给他',settingsTitle:'设定与备份',privacy:'隐私：所有资料只存在你的装置（浏览器 localStorage），不上传、不追踪、无广告、无帐号。导出文件包含照顾资料，请小心保管。换装置或清除浏览器资料前，请先备份。',disclaimer:'重要：本程式只是交更备忘，不提供医疗建议，不判断病情或药物。请跟医生和药剂师指示；身体不舒服请问医护，紧急致电 999。不声称同步医健通或 HA Go。',exportJson:'导出备份（JSON）',importJson:'汇入备份（JSON）',exportWarn:'导出档包含照顾资料，确定要导出？请存在安全地方，不要随便传给人。',importDone:'汇入完成 ✓',importFail:'汇入失败：文件格式不对，资料无改变。',partnerTitle:'配合护老伴／安心药卡',partnerNote:'可汇入护老伴或安心药卡的备份 JSON，读取长者称呼、复诊和药物提醒栏位填入交更单。这是手动汇入，不是即时同步；不认识的栏位会忽略。',importPartner:'汇入护老伴／安心药卡备份',partnerPreview:'汇入预览',partnerApply:'套用到交更单',partnerNone:'文件里面找不到可读取的称呼、复诊或药物栏位。',careMateDesc:'护老伴 CareMate HK：药物库存、复诊陪诊清单、社区资源、紧急联络卡。',medCardDesc:'安心药卡 Elder Med Card：今日服药大字卡、复诊倒数、紧急联络。',openApp:'开程式 ↗',customTitle:'自订栏位（进阶）',customNote:'加自己经常要记的栏位，例如「血压记录（照抄量度数字）」。不要用来做诊断。',customPh:'栏位名称',addCustom:'加栏位',batchExport:'批量导出全部交更（文字档）',integrity:'资料完整性检查',integrityOk:'检查完成：纪录格式正常。',integrityBad:'发现 {n} 张纪录格式有问题，建议导出备份后检查。',clearAll:'清除所有资料',confirmClear:'确定清除所有交更纪录和联络卡？无备份就救不回。',offlineNote:'首次开启需要网络，之后可离线使用。',updateAvail:'有新版本 {v} 可以更新。',updateNow:'更新',updateLater:'稍后 7 天',updateSkip:'跳过这个版本',version:'版本',aiNote:'本程式不接外部 AI、不收集 API Key，照顾资料永远不上传。',sheetFrom:'交出',sheetTo:'接手',sheetStatus:'今日状态',sheetMeds:'服药',sheetFood:'饮水进食',sheetToilet:'如厕',sheetIncident:'事件',sheetTodos:'待办',sheetWatch:'下一班注意',sheetNext:'复诊／探访',sheetBring:'要带',sheetQuestions:'想问医生',sheetPost:'诊后笔记',none:'（未填）',walletTitle:'紧急联络卡',entriesCount:'共 {n} 张交更单',tplDischarge:'出院回家首日',tplNight:'夜间交更',tplHelper:'家佣交更',tplCarehome:'院舍探访后记录',tabWeek:'一周摘要',tabRoster:'轮值班表',shareBtn:'📤 分享一页纸',qrBtn:'🔳 QR 接力传递',qrTitle:'QR 接力（一页纸预览）',qrNote:'接手人扫码即开预览，资料只放在 QR 链接里面（# 之后），不经服务器。扫到的人就看到内容，请当面交收，不要公开贴。',qrTooLong:'这张一页纸太长，QR 放不下。请改用复制文字版，或加密导出档传递。',qrPreviewNote:'这是扫码开启的预览，不会自动储存。要保存请按下面按钮。',qrSave:'储存这张交更单',close:'关闭',encExport:'🔐 加密导出备份',encImport:'汇入加密备份',encPw:'备份密码（至少 6 个字元）',encPw2:'再入一次密码确认',encPwShort:'密码太短，请用至少 6 个字元。',encPwMismatch:'两次密码不一样，请再入。',encWrong:'密码不对，或文件损坏。资料无改变。',encDone:'加密导出完成，请记住密码——忘记就救不回。',encNote:'加密备份用 AES-GCM 加密，密码只在你的装置用，不上传。明文导出仍然可用，但任何人打开文件就看到内容。',weekTitle:'一周摘要（过去 7 日）',weekNote:'只做统计，不诊断、不判断病情。服药完成率只计有勾选的时段。',weekCount:'交更次数',weekStatus:'状态分布',weekMeds:'服药勾选',weekRate:'完成率',weekTodos:'未完成待办（跟进清单）',weekNone:'过去 7 日未有交更纪录。',rosterTitle:'轮值班表（一周）',rosterNote:'填谁接手早／午／晚班，列印贴雪柜。只存本机。',shiftMorning:'早班',shiftNoon:'午班',shiftEvening:'晚班',dayMon:'星期一',dayTue:'星期二',dayWed:'星期三',dayThu:'星期四',dayFri:'星期五',daySat:'星期六',daySun:'星期日',rosterSave:'储存班表',rosterPrint:'🖨️ 列印班表贴雪柜',voiceBtn:'🎙️ 语音输入',voiceListening:'聆听中…讲完会自动填入',voiceUnsupported:'这部装置／浏览器不支持语音输入，请打字。',voiceNote:'语音输入用装置／浏览器内置辨识，本程式不储存、不上传录音；辨识服务如何处理声音视乎浏览器供应商，敏感内容建议打字。',todoPopupTitle:'待办跟进',todoPopupNote:'以下是最近交更单里面未跟进的待办，今日提你一次。',todoDismiss:'知道了',todoSnooze:'今日不再提',helperLinkDesc:'家佣沟通图卡 HomeHelper Talk Cards HK：广东话／Tagalog／Bahasa 图卡沟通。',dischargeHint:'出院首日：照抄出院指示、复诊期、药物安排（跟医生指示，不要自己改）。',nightHint:'夜间交更：睡觉、起夜、夜晚要注意的事写清楚。',helperHint:'家佣交更：用简单句子，一次讲一件事；可配合家佣沟通图卡。',carehomeHint:'院舍探访后：见到的情况、职员讲过的安排、要跟进的事。',langName:'简体'},
+en:{skip:'Skip to main content',appName:'CareHandover HK',tagline:'Handover, visits and appointments — one clear page.',simpleMode:'Simple mode',advancedMode:'Advanced mode',font:'Font size',contrast:'High contrast',reduceMotion:'Reduce motion',tabWrite:'Write',tabSheet:'One page',tabHistory:'History',tabEmergency:'Emergency card',tabSettings:'Settings & backup',writeToday:'✏️ Write today’s handover',writeIntro:'Pick a template and fill in a little at a time. Leave unsure items blank — do not guess. Use a nickname for the elder; never enter ID numbers.',tplDaily:'Daily handover',tplVisit:'Before a visit',tplClinic:'Clinic escort',dateTime:'Date & time',fromWho:'Handing over (from)',toWho:'Taking over (to)',elderName:'Elder’s name (nickname suggested)',statusTitle:'Today’s state (gentle notes, not a diagnosis)',spirit:'Energy',appetite:'Appetite',sleep:'Sleep',emotion:'Mood',activity:'Activity',optGood:'Good',optOk:'Fair',optLow:'Lower',optNa:'Not observed',medsTitle:'Medicine taken? (tick only — no dose advice)',medMorning:'Morning',medNoon:'Noon',medEvening:'Evening',medBedtime:'Bedtime',medTaken:'Taken ✓',medNotYet:'Not yet',medNa:'N/A',medWarn:'Ask a doctor or pharmacist about missed doses. Never adjust medicine yourself.',food:'Food & drink',foodPh:'e.g. about 4 cups of water; half a bowl of rice at lunch',toilet:'Toilet',toiletPh:'e.g. 3 times, no difficulty',incident:'Fall / feeling unwell (record only)',incidentPh:'e.g. nearly slipped at 3 pm, did not fall, sat down to rest',incidentWarn:'If injured, chest pain, breathing difficulty or confusion: call 999 at once.',todos:'To do',todosPh:'One per line, e.g. buy tissues',watch:'Watch next shift',watchPh:'e.g. accompany night toilet trips',nextAppt:'Appointment / visit plan',nextApptPh:'e.g. next Tue 10 am, demo hospital follow-up',bring:'Things to bring',bringPh:'One per line, e.g. appointment slip, medicine bags, ID',questions:'Questions for the doctor',questionsPh:'One per line',postNote:'Post-visit notes (copy doctor instructions)',saveEntry:'Save handover',makeSheet:'Make one page →',saved:'Saved ✓',needElder:'Please enter the elder’s name or nickname first.',sheetTitle:'One-page handover',noEntry:'No handover yet. Write one first, or try the demo data.',printA4:'🖨️ Print A4 large print (fridge)',copyText:'📋 Copy text (paste into WhatsApp)',copied:'Copied — paste into a message and send it yourself ✓',copyFail:'Copy failed. Long-press the text to copy manually.',readAloud:'🔊 Read the page aloud',stopRead:'⏹ Stop reading',readNote:'Reading uses the device voice (Cantonese depends on device support). No text is uploaded.',historyTitle:'Handover history',searchPh:'Search name, person, content…',filterAll:'All templates',del:'Delete',confirmDel:'Delete this handover? Without a backup it cannot be recovered.',view:'View page',emptyHistory:'No records yet.',demo:'Try demo data',clearDemo:'Clear demo data',demoNote:'Demo data is fictional, not medical advice.',emergencyTitle:'Emergency contact card',familyName:'Family contact name',familyPhone:'Family phone',clinicName:'Usual clinic / hospital',clinicPhone:'Clinic phone',hotline:'Carer Support Hotline (24h, social workers)',hotlineNote:'Run by Tung Wah Group of Hospitals for the Social Welfare Department. Free. Checked 2026-12-20.',emergency999:'Emergency: call 999',printWallet:'🖨️ Print wallet card',saveCard:'Save contact card',callNow:'Call',settingsTitle:'Settings & backup',privacy:'Privacy: all data stays on this device (browser localStorage). Nothing is uploaded or tracked. No ads, no account. Exported files contain care data — keep them safe. Back up before changing devices or clearing browser data.',disclaimer:'Important: this app is only a handover notebook. It gives no medical advice and does not judge conditions or medicines. Follow your doctor and pharmacist; ask medical staff if unwell, call 999 in an emergency. It does not claim to sync with eHealth or HA Go.',exportJson:'Export backup (JSON)',importJson:'Import backup (JSON)',exportWarn:'The export contains care data. Export anyway? Store it safely and do not share casually.',importDone:'Import complete ✓',importFail:'Import failed: wrong file format. Nothing changed.',partnerTitle:'Works with CareMate HK / Elder Med Card',partnerNote:'Import a CareMate HK or Elder Med Card backup JSON to fill in the elder’s name, appointment and medicine reminder fields. This is manual import, not live sync; unknown fields are ignored.',importPartner:'Import CareMate / Med Card backup',partnerPreview:'Import preview',partnerApply:'Apply to handover',partnerNone:'No readable name, appointment or medicine fields found in that file.',careMateDesc:'CareMate HK: medicine stock, escort checklists, community resources, emergency card.',medCardDesc:'Elder Med Card: today’s medicine in large print, appointment countdown, emergency contacts.',openApp:'Open app ↗',customTitle:'Custom fields (advanced)',customNote:'Add fields you record often, e.g. “Blood pressure (copy the reading)”. Never use them to diagnose.',customPh:'Field name',addCustom:'Add field',batchExport:'Export all handovers (text file)',integrity:'Data integrity check',integrityOk:'Check complete: records look well-formed.',integrityBad:'Found {n} malformed records. Export a backup, then review.',clearAll:'Clear all data',confirmClear:'Clear all handovers and the contact card? Without a backup this cannot be undone.',offlineNote:'First opening needs a network connection; afterwards it works offline.',updateAvail:'A new version {v} is available.',updateNow:'Update',updateLater:'Remind in 7 days',updateSkip:'Skip this version',version:'Version',aiNote:'This app connects to no external AI and collects no API keys. Care data is never uploaded.',sheetFrom:'From',sheetTo:'To',sheetStatus:'Today’s state',sheetMeds:'Medicine',sheetFood:'Food & drink',sheetToilet:'Toilet',sheetIncident:'Incident',sheetTodos:'To do',sheetWatch:'Watch next shift',sheetNext:'Appointment / visit',sheetBring:'Bring',sheetQuestions:'Ask the doctor',sheetPost:'Post-visit notes',none:'(blank)',walletTitle:'Emergency contact card',entriesCount:'{n} handovers',tplDischarge:'First day home from hospital',tplNight:'Night handover',tplHelper:'Domestic helper handover',tplCarehome:'After care-home visit',tabWeek:'Week summary',tabRoster:'Duty roster',shareBtn:'📤 Share one page',qrBtn:'🔳 QR relay',qrTitle:'QR relay (one-page preview)',qrNote:'The next carer scans to open the preview. Data lives only inside the QR link (after #), never on a server. Anyone who scans can read it — hand over in person, do not post publicly.',qrTooLong:'This sheet is too long for a QR code. Please use Copy text, or an encrypted export file instead.',qrPreviewNote:'This is a scanned preview and is not saved automatically. Tap below to save it.',qrSave:'Save this handover',close:'Close',encExport:'🔐 Encrypted backup export',encImport:'Import encrypted backup',encPw:'Backup password (at least 6 characters)',encPw2:'Enter password again',encPwShort:'Password too short — use at least 6 characters.',encPwMismatch:'Passwords do not match. Please try again.',encWrong:'Wrong password, or the file is damaged. Nothing changed.',encDone:'Encrypted export done. Remember the password — it cannot be recovered.',encNote:'Encrypted backups use AES-GCM; the password is used only on your device and never uploaded. Plain export still works, but anyone opening the file can read it.',weekTitle:'Week summary (past 7 days)',weekNote:'Statistics only — no diagnosis or judgement. Medicine rate counts only ticked slots.',weekCount:'Handovers',weekStatus:'State distribution',weekMeds:'Medicine ticks',weekRate:'Completion rate',weekTodos:'Open to-dos (follow-up list)',weekNone:'No handovers in the past 7 days.',rosterTitle:'Duty roster (one week)',rosterNote:'Fill in who takes the morning / noon / evening shift, then print for the fridge. Stored on this device only.',shiftMorning:'Morning',shiftNoon:'Noon',shiftEvening:'Evening',dayMon:'Monday',dayTue:'Tuesday',dayWed:'Wednesday',dayThu:'Thursday',dayFri:'Friday',daySat:'Saturday',daySun:'Sunday',rosterSave:'Save roster',rosterPrint:'🖨️ Print roster for fridge',voiceBtn:'🎙️ Voice input',voiceListening:'Listening… text will fill in when you finish',voiceUnsupported:'This device/browser does not support voice input. Please type.',voiceNote:'Voice input uses the device/browser recogniser. This app does not store or upload recordings; how the recognition service handles audio depends on the browser vendor — type sensitive content instead.',todoPopupTitle:'To-do follow-up',todoPopupNote:'These to-dos from recent handovers still need follow-up. Shown once today.',todoDismiss:'Got it',todoSnooze:'Do not remind today',helperLinkDesc:'HomeHelper Talk Cards HK: Cantonese / Tagalog / Bahasa picture-card communication.',dischargeHint:'First day home: copy discharge instructions, follow-up dates and medicine arrangements exactly (follow the doctor; never change them yourself).',nightHint:'Night handover: sleep, night waking, and things to watch overnight.',helperHint:'Helper handover: simple sentences, one thing at a time; pair with HomeHelper Talk Cards.',carehomeHint:'After a care-home visit: what you saw, arrangements staff mentioned, and follow-ups.',langName:'English'}};
 const STATUS_KEYS=['spirit','appetite','sleep','emotion','activity'];
 const MED_KEYS=['morning','noon','evening','bedtime'];
+const TEMPLATES=['daily','visit','clinic','discharge','night','helper','carehome'];
+const ROSTER_DAYS=['mon','tue','wed','thu','fri','sat','sun'];
+const ROSTER_SHIFTS=['morning','noon','evening'];
+function blankRoster(){const r={};ROSTER_DAYS.forEach(d=>{r[d]={morning:'',noon:'',evening:''};});return r;}
 function uid(){return 'e'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
 function blankEntry(type){const now=new Date();const pad=n=>String(n).padStart(2,'0');
 return {id:uid(),type:type||'daily',datetime:now.getFullYear()+'-'+pad(now.getMonth()+1)+'-'+pad(now.getDate())+'T'+pad(now.getHours())+':'+pad(now.getMinutes()),
 from:'',to:'',elder:'',spirit:'',appetite:'',sleep:'',emotion:'',activity:'',
 meds:{morning:'',noon:'',evening:'',bedtime:''},food:'',toilet:'',incident:'',todos:'',watch:'',nextAppt:'',bring:'',questions:'',postNote:'',extra:{},demo:false};}
-function defaultState(){return {version:1,entries:[],card:{familyName:'',familyPhone:'',clinicName:'',clinicPhone:''},customFields:[],demo:false};}
-function sanitizeEntry(e){if(!e||typeof e!=='object')return null;const b=blankEntry(['daily','visit','clinic'].includes(e.type)?e.type:'daily');
+function defaultState(){return {version:1,entries:[],card:{familyName:'',familyPhone:'',clinicName:'',clinicPhone:''},customFields:[],roster:blankRoster(),demo:false};}
+function sanitizeEntry(e){if(!e||typeof e!=='object')return null;const b=blankEntry(TEMPLATES.includes(e.type)?e.type:'daily');
 ['id','datetime','from','to','elder','spirit','appetite','sleep','emotion','activity','food','toilet','incident','todos','watch','nextAppt','bring','questions','postNote'].forEach(k=>{if(typeof e[k]==='string')b[k]=e[k].slice(0,4000);});
 if(e.meds&&typeof e.meds==='object')MED_KEYS.forEach(k=>{if(['taken','not','na'].includes(e.meds[k]))b.meds[k]=e.meds[k];});
 STATUS_KEYS.forEach(k=>{if(!['good','ok','low','na',''].includes(b[k]))b[k]='';});
@@ -127,6 +134,7 @@ function validateImport(obj){if(!obj||typeof obj!=='object'||!Array.isArray(obj.
 s.entries=obj.entries.map(sanitizeEntry).filter(Boolean);
 if(obj.card&&typeof obj.card==='object')['familyName','familyPhone','clinicName','clinicPhone'].forEach(k=>{if(typeof obj.card[k]==='string')s.card[k]=obj.card[k].slice(0,120);});
 if(Array.isArray(obj.customFields))s.customFields=obj.customFields.filter(x=>typeof x==='string').slice(0,10).map(x=>x.slice(0,60));
+if(obj.roster&&typeof obj.roster==='object')ROSTER_DAYS.forEach(d=>{if(obj.roster[d])ROSTER_SHIFTS.forEach(sh=>{if(typeof obj.roster[d][sh]==='string')s.roster[d][sh]=obj.roster[d][sh].slice(0,60);});});
 s.demo=!!obj.demo;return s;}
 function parsePartnerBackup(obj){const out={elder:'',nextAppt:'',medNote:''};if(!obj||typeof obj!=='object')return out;
 const elders=Array.isArray(obj.elders)?obj.elders:[];
@@ -148,7 +156,7 @@ const v=blankEntry('clinic');v.demo=true;v.elder=e.elder;v.from=e.from;v.to=e.to
 v.bring='覆診紙\n藥袋\n身份證\n長者咭';v.questions='夜晚瞓得唔好，可以點改善？\n藥物要唔要調整？（由醫生決定）';
 v.nextAppt=e.nextAppt;s.entries=[e,v];
 s.card={familyName:'大女（示範）',familyPhone:'00000000',clinicName:'示範醫院',clinicPhone:'00000000'};return s;}
-function sheetLines(e,lang){const L=I18N[lang]||I18N['zh-HK'];const tpl={daily:L.tplDaily,visit:L.tplVisit,clinic:L.tplClinic}[e.type]||L.tplDaily;
+function sheetLines(e,lang){const L=I18N[lang]||I18N['zh-HK'];const tpl={daily:L.tplDaily,visit:L.tplVisit,clinic:L.tplClinic,discharge:L.tplDischarge,night:L.tplNight,helper:L.tplHelper,carehome:L.tplCarehome}[e.type]||L.tplDaily;
 const opt=v=>({good:L.optGood,ok:L.optOk,low:L.optLow,na:L.optNa}[v]||L.none);
 const med=v=>({taken:L.medTaken,not:L.medNotYet,na:L.medNa}[v]||L.none);
 const lines=[];lines.push(''+tpl);lines.push(e.elder+'｜'+String(e.datetime||'').replace('T',' '));
@@ -161,8 +169,334 @@ if(md.length)lines.push(L.sheetMeds+'：'+md.join('、'));
 if(e[k])lines.push(label+'：'+e[k]);});
 if(e.extra)Object.keys(e.extra).forEach(k=>{if(e.extra[k])lines.push(k+'：'+e.extra[k]);});
 lines.push('— '+L.appName);return lines;}
+
+function weeklySummary(entries,nowStr){const now=nowStr?new Date(nowStr):new Date();const cutoff=new Date(now.getFullYear(),now.getMonth(),now.getDate()-6);
+const inWeek=(entries||[]).filter(e=>{const d=new Date(String(e.datetime||'').slice(0,10)+'T00:00:00');return !isNaN(d)&&d>=cutoff&&d<=new Date(now.getFullYear(),now.getMonth(),now.getDate(),23,59,59);});
+const status={};STATUS_KEYS.forEach(k=>{status[k]={good:0,ok:0,low:0,na:0};inWeek.forEach(e=>{if(status[k][e[k]]!==undefined)status[k][e[k]]++;});});
+const meds={taken:0,not:0,na:0};inWeek.forEach(e=>{MED_KEYS.forEach(k=>{const v=e.meds&&e.meds[k];if(meds[v]!==undefined)meds[v]++;});});
+const denom=meds.taken+meds.not;const rate=denom?Math.round(meds.taken/denom*100):null;
+const todos=[];inWeek.forEach(e=>{String(e.todos||'').split('\n').map(x=>x.trim()).filter(Boolean).forEach(x=>todos.push({date:String(e.datetime||'').slice(0,10),text:x.slice(0,200)}));});
+return {count:inWeek.length,status:status,meds:meds,rate:rate,todos:todos};}
+function openTodos(entries,nowStr){return weeklySummary(entries,nowStr).todos;}
+/* QR relay: compact pipe format, base64url of UTF-8. Data stays in URL hash. */
+function b64urlEncode(str){const bytes=new TextEncoder().encode(str);let bin='';bytes.forEach(b=>{bin+=String.fromCharCode(b);});
+const b64=(typeof btoa!=='undefined')?btoa(bin):Buffer.from(bytes).toString('base64');
+return b64.replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');}
+function b64urlDecode(s){const b64=String(s).replace(/-/g,'+').replace(/_/g,'/');
+const bin=(typeof atob!=='undefined')?atob(b64):Buffer.from(b64,'base64').toString('binary');
+const bytes=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+return new TextDecoder().decode(bytes);}
+const QR_TYPE_CODE={daily:'d',visit:'v',clinic:'c',discharge:'h',night:'n',helper:'e',carehome:'r'};
+const QR_CODE_TYPE={d:'daily',v:'visit',c:'clinic',h:'discharge',n:'night',e:'helper',r:'carehome'};
+const QR_STATUS_CODE={good:'g',ok:'o',low:'l',na:'x','':'-'};
+const QR_CODE_STATUS={g:'good',o:'ok',l:'low',x:'na','-':''};
+const QR_MED_CODE={taken:'t',not:'n',na:'x','':'-'};
+const QR_CODE_MED={t:'taken',n:'not',x:'na','-':''};
+function encodeEntryForQr(e){const escF=v=>String(v||'').replace(/\\/g,'\\\\').replace(/\|/g,'\\p').replace(/\n/g,'\\n');
+const parts=['1',QR_TYPE_CODE[e.type]||'d',String(e.datetime||'').slice(0,16),escF(e.elder),escF(e.from),escF(e.to),
+STATUS_KEYS.map(k=>QR_STATUS_CODE[e[k]]||'-').join(''),MED_KEYS.map(k=>QR_MED_CODE[(e.meds||{})[k]]||'-').join(''),
+escF(e.food),escF(e.toilet),escF(e.incident),escF(e.todos),escF(e.watch),escF(e.nextAppt),escF(e.bring),escF(e.questions),escF(e.postNote)];
+return b64urlEncode(parts.join('|'));}
+function decodeEntryFromQr(payload){try{const raw=b64urlDecode(payload);
+const parts=[];let cur='';for(let i=0;i<raw.length;i++){const c=raw[i];
+if(c==='\\'&&i+1<raw.length){const n=raw[++i];cur+=n==='n'?'\n':n==='p'?'|':n;}
+else if(c==='|'){parts.push(cur);cur='';}else cur+=c;}
+parts.push(cur);if(parts[0]!=='1'||parts.length<17)return null;
+const e=blankEntry(QR_CODE_TYPE[parts[1]]||'daily');
+e.datetime=parts[2]||e.datetime;e.elder=parts[3];e.from=parts[4];e.to=parts[5];
+STATUS_KEYS.forEach((k,i)=>{e[k]=QR_CODE_STATUS[parts[6][i]]||'';});
+MED_KEYS.forEach((k,i)=>{e.meds[k]=QR_CODE_MED[parts[7][i]]||'';});
+e.food=parts[8];e.toilet=parts[9];e.incident=parts[10];e.todos=parts[11];e.watch=parts[12];
+e.nextAppt=parts[13];e.bring=parts[14];e.questions=parts[15];e.postNote=parts[16];
+return sanitizeEntry(e);}catch(err){return null;}}
+function qrUrlForEntry(e,base){return (base||APP_URL)+'#s='+encodeEntryForQr(e);}
+/* Encrypted backup: PBKDF2-SHA256 + AES-GCM (WebCrypto, device only) */
+function bytesToB64(bytes){let bin='';new Uint8Array(bytes).forEach(b=>{bin+=String.fromCharCode(b);});
+return (typeof btoa!=='undefined')?btoa(bin):Buffer.from(bytes).toString('base64');}
+function b64ToBytes(s){const bin=(typeof atob!=='undefined')?atob(s):Buffer.from(s,'base64').toString('binary');
+const out=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)out[i]=bin.charCodeAt(i);return out;}
+async function deriveKey(password,salt,iterations){const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveKey']);
+return crypto.subtle.deriveKey({name:'PBKDF2',salt:salt,iterations:iterations,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['encrypt','decrypt']);}
+async function encryptBackup(obj,password){const salt=crypto.getRandomValues(new Uint8Array(16));
+const iv=crypto.getRandomValues(new Uint8Array(12));const iterations=150000;
+const key=await deriveKey(password,salt,iterations);
+const data=await crypto.subtle.encrypt({name:'AES-GCM',iv:iv},key,new TextEncoder().encode(JSON.stringify(obj)));
+return {app:'CareHandoverHK',encrypted:true,version:1,kdf:'PBKDF2-SHA256',iterations:iterations,
+salt:bytesToB64(salt),iv:bytesToB64(iv),data:bytesToB64(data)};}
+async function decryptBackup(enc,password){if(!enc||enc.encrypted!==true||!enc.salt||!enc.iv||!enc.data)throw new Error('not-encrypted');
+const key=await deriveKey(password,b64ToBytes(enc.salt),enc.iterations||150000);
+const plain=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64ToBytes(enc.iv)},key,b64ToBytes(enc.data));
+return JSON.parse(new TextDecoder().decode(plain));}
 function integrityCheck(state){let bad=0;(state.entries||[]).forEach(e=>{if(!e||!e.id||!e.elder||!e.datetime)bad++;});return bad;}
-if(typeof module!=='undefined'&&module.exports){module.exports={I18N,STATUS_KEYS,MED_KEYS,blankEntry,defaultState,sanitizeEntry,exportData,validateImport,parsePartnerBackup,demoState,sheetLines,integrityCheck,APP_VERSION};}
+/* QR encoder: zero-dependency, byte mode, EC level M, versions 1-10.
+ Adapted from GatherSteward (same author, MIT) js/core.js v1.3.0,
+ implemented from the QR specification. Capacity ~213 bytes. */
+/* ---- true QR Code encoder (zero dependency, byte mode, EC level M,
+   versions 1-10). Implemented from the QR specification: GF(256) Reed-Solomon,
+   block interleaving, mask penalty evaluation, BCH format/version info.
+   Payloads are short codes (asset/member); no external API, nothing uploaded. ---- */
+var QR_M_TABLE = [ /* [totalCodewords, ecPerBlock, [[blocks,dataPerBlock],...]] */
+  null,
+  [26, 10, [[1, 16]]], [44, 16, [[1, 28]]], [70, 26, [[1, 44]]],
+  [100, 18, [[2, 32]]], [134, 24, [[2, 43]]], [172, 16, [[4, 27]]],
+  [196, 18, [[4, 31]]], [242, 22, [[2, 38], [2, 39]]],
+  [292, 22, [[3, 36], [2, 37]]], [346, 26, [[4, 43], [1, 44]]]
+];
+var QR_ALIGN = [null, [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34],
+  [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50]];
+var QR_REMAINDER = [0, 0, 7, 7, 7, 7, 7, 0, 0, 0, 0];
+var GF_EXP = [], GF_LOG = [];
+(function () {
+  var x = 1, i;
+  for (i = 0; i < 255; i++) {
+    GF_EXP[i] = x; GF_LOG[x] = i;
+    x <<= 1; if (x & 0x100) x ^= 0x11d;
+  }
+  for (i = 255; i < 512; i++) GF_EXP[i] = GF_EXP[i - 255];
+})();
+function gfMul(a, b) { return (a && b) ? GF_EXP[GF_LOG[a] + GF_LOG[b]] : 0; }
+function rsGenerator(deg) {
+  var poly = [1], i, j;
+  for (i = 0; i < deg; i++) {
+    var next = new Array(poly.length + 1).fill(0);
+    for (j = 0; j < poly.length; j++) {
+      next[j] ^= gfMul(poly[j], GF_EXP[i]);
+      next[j + 1] ^= poly[j];
+    }
+    poly = next;
+  }
+  return poly; /* coefficients low->high, leading coeff last = 1 */
+}
+function rsEncode(data, ecLen) {
+  var gen = rsGenerator(ecLen), res = new Array(ecLen).fill(0), i, j;
+  for (i = 0; i < data.length; i++) {
+    var factor = data[i] ^ res[ecLen - 1];
+    for (j = ecLen - 1; j > 0; j--) res[j] = res[j - 1] ^ gfMul(gen[j], factor);
+    res[0] = gfMul(gen[0], factor);
+  }
+  var out = [];
+  for (i = ecLen - 1; i >= 0; i--) out.push(res[i]);
+  return out;
+}
+function utf8Bytes(str) {
+  var bytes = [], s = String(str == null ? '' : str), i, c;
+  for (i = 0; i < s.length; i++) {
+    c = s.codePointAt(i);
+    if (c > 0xffff) i++;
+    if (c < 0x80) bytes.push(c);
+    else if (c < 0x800) bytes.push(0xc0 | (c >> 6), 0x80 | (c & 0x3f));
+    else if (c < 0x10000) bytes.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 0x3f), 0x80 | (c & 0x3f));
+    else bytes.push(0xf0 | (c >> 18), 0x80 | ((c >> 12) & 0x3f), 0x80 | ((c >> 6) & 0x3f), 0x80 | (c & 0x3f));
+  }
+  return bytes;
+}
+function qrDataCodewords(bytes, version) {
+  var spec = QR_M_TABLE[version];
+  var dataTotal = spec[2].reduce(function (a, g) { return a + g[0] * g[1]; }, 0);
+  var bits = [];
+  function push(val, len) { for (var i = len - 1; i >= 0; i--) bits.push((val >>> i) & 1); }
+  push(0x4, 4); /* byte mode */
+  push(bytes.length, version >= 10 ? 16 : 8);
+  bytes.forEach(function (b) { push(b, 8); });
+  var capBits = dataTotal * 8;
+  if (bits.length > capBits) return null;
+  var term = Math.min(4, capBits - bits.length), i;
+  for (i = 0; i < term; i++) bits.push(0);
+  while (bits.length % 8) bits.push(0);
+  var out = [];
+  for (i = 0; i < bits.length; i += 8) {
+    var v = 0;
+    for (var j = 0; j < 8; j++) v = (v << 1) | bits[i + j];
+    out.push(v);
+  }
+  var pads = [0xec, 0x11], p = 0;
+  while (out.length < dataTotal) out.push(pads[p++ % 2]);
+  return out;
+}
+function qrInterleave(data, version) {
+  var spec = QR_M_TABLE[version], ecLen = spec[1], blocks = [], pos = 0;
+  spec[2].forEach(function (g) {
+    for (var i = 0; i < g[0]; i++) {
+      var block = data.slice(pos, pos + g[1]); pos += g[1];
+      blocks.push({ data: block, ec: rsEncode(block, ecLen) });
+    }
+  });
+  var out = [], maxLen = Math.max.apply(null, blocks.map(function (b) { return b.data.length; })), i;
+  for (i = 0; i < maxLen; i++) blocks.forEach(function (b) { if (i < b.data.length) out.push(b.data[i]); });
+  for (i = 0; i < ecLen; i++) blocks.forEach(function (b) { out.push(b.ec[i]); });
+  return out;
+}
+function qrFormatBits(mask) {
+  var data = mask; /* EC level M indicator = 00, so data = 00mmm */
+  var rem = data, i;
+  for (i = 0; i < 10; i++) rem = (rem << 1) ^ (((rem >>> 9) & 1) ? 0x537 : 0);
+  return ((data << 10) | (rem & 0x3ff)) ^ 0x5412;
+}
+function qrVersionBits(version) {
+  var rem = version, i;
+  for (i = 0; i < 12; i++) rem = (rem << 1) ^ (((rem >>> 11) & 1) ? 0x1f25 : 0);
+  return (version << 12) | (rem & 0xfff);
+}
+function qrMaskBit(mask, r, c) {
+  switch (mask) {
+    case 0: return (r + c) % 2 === 0;
+    case 1: return r % 2 === 0;
+    case 2: return c % 3 === 0;
+    case 3: return (r + c) % 3 === 0;
+    case 4: return (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0;
+    case 5: { var p = r * c; return p % 2 + p % 3 === 0; }
+    case 6: { var q = r * c; return (q % 2 + q % 3) % 2 === 0; }
+    default: return ((r + c) % 2 + (r * c) % 3) % 2 === 0;
+  }
+}
+function qrBuildMatrix(codewords, version, mask) {
+  var size = version * 4 + 17, r, c, i;
+  var mod = [], fn = [];
+  for (r = 0; r < size; r++) { mod.push(new Array(size).fill(0)); fn.push(new Array(size).fill(false)); }
+  function set(rr, cc, v) {
+    if (rr >= 0 && rr < size && cc >= 0 && cc < size) { mod[rr][cc] = v; fn[rr][cc] = true; }
+  }
+  /* timing */
+  for (i = 0; i < size; i++) { set(6, i, i % 2 === 0 ? 1 : 0); set(i, 6, i % 2 === 0 ? 1 : 0); }
+  /* finders + separators */
+  [[0, 0], [0, size - 7], [size - 7, 0]].forEach(function (origin) {
+    for (var dr = -1; dr <= 7; dr++) for (var dc = -1; dc <= 7; dc++) {
+      var rr = origin[0] + dr, cc = origin[1] + dc;
+      var inside = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6;
+      var dark = inside && (dr === 0 || dr === 6 || dc === 0 || dc === 6 ||
+        (dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4));
+      set(rr, cc, dark ? 1 : 0);
+    }
+  });
+  /* alignment patterns */
+  var centers = QR_ALIGN[version];
+  centers.forEach(function (cr) {
+    centers.forEach(function (cc) {
+      if ((cr === 6 && cc === 6) || (cr === 6 && cc === size - 7) ||
+          (cr === size - 7 && cc === 6)) return;
+      for (var dr = -2; dr <= 2; dr++) for (var dc = -2; dc <= 2; dc++) {
+        set(cr + dr, cc + dc,
+          (Math.max(Math.abs(dr), Math.abs(dc)) !== 1) ? 1 : 0);
+      }
+    });
+  });
+  /* reserve format info areas (filled later) */
+  for (i = 0; i < 9; i++) { if (!fn[8][i]) set(8, i, 0); if (!fn[i][8]) set(i, 8, 0); }
+  for (i = 0; i < 8; i++) { set(8, size - 1 - i, 0); set(size - 1 - i, 8, 0); }
+  set(size - 8, 8, 1); /* dark module */
+  /* version info areas */
+  if (version >= 7) {
+    for (r = 0; r < 6; r++) for (c = 0; c < 3; c++) {
+      set(r, size - 11 + c, 0); set(size - 11 + c, r, 0);
+    }
+  }
+  /* data placement zigzag */
+  var bits = [];
+  codewords.forEach(function (cw) { for (var k = 7; k >= 0; k--) bits.push((cw >>> k) & 1); });
+  for (i = 0; i < QR_REMAINDER[version]; i++) bits.push(0);
+  var idx = 0, upward = true;
+  for (c = size - 1; c >= 1; c -= 2) {
+    if (c === 6) c = 5;
+    for (var n = 0; n < size; n++) {
+      r = upward ? size - 1 - n : n;
+      for (var dc2 = 0; dc2 < 2; dc2++) {
+        var col = c - dc2;
+        if (!fn[r][col]) {
+          var bit = idx < bits.length ? bits[idx++] : 0;
+          if (qrMaskBit(mask, r, col)) bit ^= 1;
+          mod[r][col] = bit;
+        }
+      }
+    }
+    upward = !upward;
+  }
+  /* format info */
+  var fmt = qrFormatBits(mask);
+  function fbit(k) { return (fmt >>> k) & 1; }
+  var posA = [[8, 0], [8, 1], [8, 2], [8, 3], [8, 4], [8, 5], [8, 7], [8, 8],
+    [7, 8], [5, 8], [4, 8], [3, 8], [2, 8], [1, 8], [0, 8]];
+  for (i = 0; i < 15; i++) mod[posA[i][0]][posA[i][1]] = fbit(14 - i);
+  for (i = 0; i < 8; i++) mod[8][size - 1 - i] = fbit(14 - i);
+  for (i = 0; i < 7; i++) mod[size - 7 + i][8] = fbit(6 - i);
+  mod[size - 8][8] = 1;
+  /* version info */
+  if (version >= 7) {
+    var vb = qrVersionBits(version);
+    for (i = 0; i < 18; i++) {
+      var bit2 = (vb >>> i) & 1;
+      mod[Math.floor(i / 3)][size - 11 + (i % 3)] = bit2;
+      mod[size - 11 + (i % 3)][Math.floor(i / 3)] = bit2;
+    }
+  }
+  return mod;
+}
+function qrPenalty(mod) {
+  var size = mod.length, score = 0, r, c, i;
+  /* rule 1: runs of >=5 same colour in rows/columns */
+  function runPenalty(line) {
+    var s = 0, run = 1;
+    for (var k = 1; k <= line.length; k++) {
+      if (k < line.length && line[k] === line[k - 1]) run++;
+      else { if (run >= 5) s += 3 + (run - 5); run = 1; }
+    }
+    return s;
+  }
+  for (r = 0; r < size; r++) score += runPenalty(mod[r]);
+  for (c = 0; c < size; c++) {
+    var col = [];
+    for (r = 0; r < size; r++) col.push(mod[r][c]);
+    score += runPenalty(col);
+  }
+  /* rule 2: 2x2 blocks */
+  for (r = 0; r < size - 1; r++) for (c = 0; c < size - 1; c++) {
+    var v = mod[r][c];
+    if (v === mod[r][c + 1] && v === mod[r + 1][c] && v === mod[r + 1][c + 1]) score += 3;
+  }
+  /* rule 3: finder-like patterns */
+  var patA = [1, 0, 1, 1, 1, 0, 1, 0, 0, 0, 0];
+  var patB = [0, 0, 0, 0, 1, 0, 1, 1, 1, 0, 1];
+  function patPenalty(line) {
+    var s = 0;
+    for (var k = 0; k + 11 <= line.length; k++) {
+      var a = true, b = true;
+      for (var j = 0; j < 11; j++) {
+        if (line[k + j] !== patA[j]) a = false;
+        if (line[k + j] !== patB[j]) b = false;
+      }
+      if (a || b) s += 40;
+    }
+    return s;
+  }
+  for (r = 0; r < size; r++) score += patPenalty(mod[r]);
+  for (c = 0; c < size; c++) {
+    var col2 = [];
+    for (r = 0; r < size; r++) col2.push(mod[r][c]);
+    score += patPenalty(col2);
+  }
+  /* rule 4: dark ratio */
+  var dark = 0;
+  mod.forEach(function (row) { row.forEach(function (v) { dark += v; }); });
+  var ratio = dark * 100 / (size * size);
+  score += Math.floor(Math.abs(ratio - 50) / 5) * 10;
+  return score;
+}
+/* Returns {version, size, mask, modules: [[0/1]], text} or null if too long. */
+function qrEncode(text) {
+  var bytes = utf8Bytes(text), version, data = null;
+  for (version = 1; version <= 10; version++) {
+    data = qrDataCodewords(bytes, version);
+    if (data) break;
+  }
+  if (!data) return null;
+  var codewords = qrInterleave(data, version), best = null, bestScore = Infinity, mask;
+  for (mask = 0; mask < 8; mask++) {
+    var mod = qrBuildMatrix(codewords, version, mask);
+    var score = qrPenalty(mod);
+    if (score < bestScore) { bestScore = score; best = { version: version, size: mod.length, mask: mask, modules: mod, text: String(text) }; }
+  }
+  return best;
+}
+if(typeof module!=='undefined'&&module.exports){module.exports={I18N,STATUS_KEYS,MED_KEYS,TEMPLATES,ROSTER_DAYS,ROSTER_SHIFTS,blankEntry,blankRoster,defaultState,sanitizeEntry,exportData,validateImport,parsePartnerBackup,demoState,sheetLines,integrityCheck,weeklySummary,openTodos,encodeEntryForQr,decodeEntryFromQr,qrUrlForEntry,qrEncode,encryptBackup,decryptBackup,APP_VERSION};}
 /* ---------- UI ---------- */
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -196,17 +530,20 @@ function applyPrefs(){document.documentElement.lang=prefs.lang==='en'?'en':(pref
  const rb=$('#motionBtn');rb.textContent=t('reduceMotion');rb.setAttribute('aria-pressed',String(!!prefs.reduceMotion));
  rb.onclick=()=>{prefs.reduceMotion=!prefs.reduceMotion;savePrefs();applyPrefs();};
  $('#footer').innerHTML='<p>'+esc(t('privacy'))+'</p><p>'+esc(t('disclaimer'))+'</p><p>'+esc(t('offlineNote'))+' '+esc(t('version'))+' '+APP_VERSION+'</p>';}
-function tabsForMode(){return prefs.mode==='simple'?['write','sheet','emergency']:['write','sheet','history','emergency','settings'];}
-function renderTabs(){const names={write:t('tabWrite'),sheet:t('tabSheet'),history:t('tabHistory'),emergency:t('tabEmergency'),settings:t('tabSettings')};
+function tabsForMode(){return prefs.mode==='simple'?['write','sheet','emergency']:['write','sheet','week','roster','history','emergency','settings'];}
+function renderTabs(){const names={write:t('tabWrite'),sheet:t('tabSheet'),week:t('tabWeek'),roster:t('tabRoster'),history:t('tabHistory'),emergency:t('tabEmergency'),settings:t('tabSettings')};
  if(!tabsForMode().includes(tab))tab='write';
  $('#tabs').innerHTML=tabsForMode().map(k=>'<button type="button" data-tab="'+k+'" aria-pressed="'+(tab===k)+'">'+esc(names[k])+'</button>').join('');
  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{syncDraft();tab=b.dataset.tab;render();});}
 function field(label,id,val,ph,type){return '<div><label class="f" for="'+id+'">'+esc(label)+'</label><input id="'+id+'" type="'+(type||'text')+'" value="'+esc(val)+'" placeholder="'+esc(ph||'')+'"></div>';}
 function area(label,id,val,ph){return '<div><label class="f" for="'+id+'">'+esc(label)+'</label><textarea id="'+id+'" placeholder="'+esc(ph||'')+'">'+esc(val)+'</textarea></div>';}
 function chipGroup(name,options,current){return '<div class="chips" role="group" aria-label="'+esc(name)+'">'+options.map(([v,label])=>'<button type="button" data-chip="'+esc(name)+'" data-val="'+esc(v)+'" aria-pressed="'+(current===v)+'">'+esc(label)+'</button>').join('')+'</div>';}
-function renderWrite(){const d=draft;const tplBtns=[['daily',t('tplDaily')],['visit',t('tplVisit')],['clinic',t('tplClinic')]];
+function renderWrite(){const d=draft;const tplBtns=TEMPLATES.map(k=>[k,t('tpl'+k[0].toUpperCase()+k.slice(1))]);
  let h='<section class="card"><h2>'+esc(t('writeToday'))+'</h2><p class="muted">'+esc(t('writeIntro'))+'</p>';
  h+='<div class="chips" role="group" aria-label="template">'+tplBtns.map(([v,l])=>'<button type="button" data-tpl="'+v+'" aria-pressed="'+(d.type===v)+'">'+esc(l)+'</button>').join('')+'</div>';
+ const hints={discharge:t('dischargeHint'),night:t('nightHint'),helper:t('helperHint'),carehome:t('carehomeHint')};
+ if(hints[d.type])h+='<p class="ok">'+esc(hints[d.type])+'</p>';
+ if(d.type==='helper')h+='<a class="linkcard" href="'+HOMEHELPER_URL+'" target="_blank" rel="noopener"><b>'+esc(t('openApp'))+'</b><br>'+esc(t('helperLinkDesc'))+'</a>';
  h+='<div class="grid grid2" style="margin-top:16px">';
  h+=field(t('elderName'),'f-elder',d.elder,'陳婆婆');
  h+=field(t('dateTime'),'f-datetime',d.datetime,'','datetime-local');
@@ -220,12 +557,14 @@ function renderWrite(){const d=draft;const tplBtns=[['daily',t('tplDaily')],['vi
  h+=area(t('food'),'f-food',d.food,t('foodPh'));
  h+=area(t('toilet'),'f-toilet',d.toilet,t('toiletPh'));
  h+='</div>'+area(t('incident'),'f-incident',d.incident,t('incidentPh'));
- h+='<p class="warn">'+esc(t('incidentWarn'))+' <a href="tel:999"><b>999</b></a></p><div class="grid grid2">';
+ h+='<p class="warn">'+esc(t('incidentWarn'))+' <a href="tel:999"><b>999</b></a></p>';
+ h+='<div class="voiceRow"><button type="button" data-voice="f-incident">'+esc(t('voiceBtn'))+'（'+esc(t('incident'))+'）</button></div><p class="muted">'+esc(t('voiceNote'))+'</p><div class="grid grid2">';
  h+=area(t('todos'),'f-todos',d.todos,t('todosPh'));
  h+=area(t('watch'),'f-watch',d.watch,t('watchPh'));
  h+='</div>'+field(t('nextAppt'),'f-nextAppt',d.nextAppt,t('nextApptPh'));
  if(d.type!=='daily'){h+='<div class="grid grid2" style="margin-top:14px">'+area(t('bring'),'f-bring',d.bring,t('bringPh'))+area(t('questions'),'f-questions',d.questions,t('questionsPh'))+'</div>';
   if(d.type==='clinic')h+='<div style="margin-top:14px">'+area(t('postNote'),'f-postNote',d.postNote,'')+'</div>';}
+ h+='<div class="voiceRow"><button type="button" data-voice="f-todos">'+esc(t('voiceBtn'))+'（'+esc(t('todos'))+'）</button><button type="button" data-voice="f-watch">'+esc(t('voiceBtn'))+'（'+esc(t('watch'))+'）</button></div>';
  if(prefs.mode==='advanced'&&state.customFields.length){h+='<h3>'+esc(t('customTitle'))+'</h3><div class="grid grid2">';
   state.customFields.forEach((cf,i)=>{h+=field(cf,'f-extra-'+i,(d.extra&&d.extra[cf])||'','');});h+='</div>';}
  h+='<div class="controls" style="margin-top:20px"><button type="button" class="primary big" id="saveBtn">'+esc(t('saveEntry'))+'</button>';
@@ -239,8 +578,18 @@ function renderWrite(){const d=draft;const tplBtns=[['daily',t('tplDaily')],['vi
   renderWrite();});
  $('#saveBtn').onclick=()=>{if(saveDraft())toast(t('saved'));};
  $('#sheetBtn').onclick=()=>{if(saveDraft()){tab='sheet';render();}};
+ document.querySelectorAll('[data-voice]').forEach(b=>b.onclick=()=>voiceInput(b.dataset.voice,b));
  const db=$('#demoBtn');if(db)db.onclick=()=>{state=demoState(prefs.lang);currentId=state.entries[0].id;draft=blankEntry('daily');draft.elder=state.entries[0].elder;save();tab='sheet';render();toast(t('saved'));};
 }
+function voiceInput(targetId,btn){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){toast(t('voiceUnsupported'));return;}
+ const rec=new SR();rec.lang=prefs.lang==='en'?'en-US':(prefs.lang==='zh-CN'?'zh-CN':'zh-HK');
+ rec.interimResults=false;const old=btn.textContent;btn.textContent=t('voiceListening');
+ rec.onresult=ev=>{const txt=ev.results[0][0].transcript;const el=document.getElementById(targetId);
+  if(el){el.value=(el.value?el.value+'\n':'')+txt;syncDraft();}};
+ rec.onerror=()=>{toast(t('voiceUnsupported'));};
+ rec.onend=()=>{btn.textContent=old;};
+ try{rec.start();}catch(e){toast(t('voiceUnsupported'));btn.textContent=old;}}
 function syncDraft(){const g=id=>{const el=document.getElementById(id);return el?el.value:null;};
  [['f-elder','elder'],['f-datetime','datetime'],['f-from','from'],['f-to','to'],['f-food','food'],['f-toilet','toilet'],['f-incident','incident'],['f-todos','todos'],['f-watch','watch'],['f-nextAppt','nextAppt'],['f-bring','bring'],['f-questions','questions'],['f-postNote','postNote']].forEach(([id,k])=>{const v=g(id);if(v!==null)draft[k]=v;});
  state.customFields.forEach((cf,i)=>{const v=g('f-extra-'+i);if(v!==null){draft.extra=draft.extra||{};draft.extra[cf]=v;}});}
@@ -258,13 +607,25 @@ function renderSheet(){const e=currentEntry();let h='<section class="card"><h2>'
  h+=sheetHtml(e);
  h+='<div class="controls" style="margin-top:18px"><button type="button" class="primary" id="printBtn">'+esc(t('printA4'))+'</button>';
  h+='<button type="button" id="copyBtn">'+esc(t('copyText'))+'</button>';
- h+='<button type="button" id="readBtn">'+esc(t('readAloud'))+'</button></div>';
+ h+='<button type="button" id="readBtn">'+esc(t('readAloud'))+'</button>';
+ h+='<button type="button" id="shareBtn">'+esc(t('shareBtn'))+'</button>';
+ h+='<button type="button" id="qrBtn">'+esc(t('qrBtn'))+'</button></div><div id="qrOut"></div>';
  h+='<p class="muted">'+esc(t('readNote'))+'</p></section>';$('#main').innerHTML=h;
  $('#printBtn').onclick=()=>{printSheet(e);};
  $('#copyBtn').onclick=async()=>{const text=sheetLines(e,prefs.lang).join('\n');
   try{await navigator.clipboard.writeText(text);toast(t('copied'));}
   catch(err){const ta=document.createElement('textarea');ta.value=text;document.body.appendChild(ta);ta.select();
    try{document.execCommand('copy');toast(t('copied'));}catch(e2){toast(t('copyFail'));}ta.remove();}};
+ $('#shareBtn').onclick=async()=>{const text=sheetLines(e,prefs.lang).join('\n');
+  if(navigator.share){try{await navigator.share({title:t('sheetTitle'),text:text});}catch(err){}}
+  else{try{await navigator.clipboard.writeText(text);toast(t('copied'));}catch(err){toast(t('copyFail'));}}};
+ $('#qrBtn').onclick=()=>{const url=qrUrlForEntry(e,location.protocol.startsWith('http')?location.origin+location.pathname:APP_URL);
+  const qr=qrEncode(url);const out=$('#qrOut');
+  if(!qr){out.innerHTML='<p class="warn">'+esc(t('qrTooLong'))+'</p>';return;}
+  out.innerHTML='<div class="qrbox"><h3>'+esc(t('qrTitle'))+'</h3><canvas id="qrCanvas" width="320" height="320" role="img" aria-label="'+esc(t('qrTitle'))+'"></canvas><p class="muted">'+esc(t('qrNote'))+'</p></div>';
+  const cv=$('#qrCanvas'),ctx=cv.getContext('2d');const quiet=2,total=qr.size+quiet*2,cell=cv.width/total;
+  ctx.fillStyle='#fff';ctx.fillRect(0,0,cv.width,cv.height);ctx.fillStyle='#000';
+  qr.modules.forEach((row,y)=>row.forEach((v,x)=>{if(v)ctx.fillRect((x+quiet)*cell,(y+quiet)*cell,Math.ceil(cell),Math.ceil(cell));}));};
  let speaking=false;const rb=$('#readBtn');
  rb.onclick=()=>{if(!('speechSynthesis' in window)){toast(t('copyFail'));return;}
   if(speaking){speechSynthesis.cancel();speaking=false;rb.textContent=t('readAloud');return;}
@@ -277,14 +638,40 @@ function renderSheet(){const e=currentEntry();let h='<section class="card"><h2>'
 function printSheet(e){const lines=sheetLines(e,prefs.lang);
  $('#printArea').innerHTML='<h1>'+esc(lines[0])+'</h1>'+lines.slice(1).map(l=>'<p>'+esc(l).replace(/\n/g,'<br>')+'</p>').join('');
  window.print();}
+function renderWeek(){const w=weeklySummary(state.entries);let h='<section class="card"><h2>'+esc(t('weekTitle'))+'</h2><p class="muted">'+esc(t('weekNote'))+'</p>';
+ if(!w.count){h+='<p>'+esc(t('weekNone'))+'</p></section>';$('#main').innerHTML=h;return;}
+ h+='<p><b>'+esc(t('weekCount'))+'：'+w.count+'</b></p><h3>'+esc(t('weekStatus'))+'</h3><ul>';
+ STATUS_KEYS.forEach(k=>{const c=w.status[k];h+='<li>'+esc(t(k))+'：'+esc(t('optGood'))+' '+c.good+'、'+esc(t('optOk'))+' '+c.ok+'、'+esc(t('optLow'))+' '+c.low+'、'+esc(t('optNa'))+' '+c.na+'</li>';});
+ h+='</ul><h3>'+esc(t('weekMeds'))+'</h3><p>'+esc(t('medTaken'))+' '+w.meds.taken+'、'+esc(t('medNotYet'))+' '+w.meds.not+'、'+esc(t('medNa'))+' '+w.meds.na+(w.rate!==null?'｜'+esc(t('weekRate'))+' '+w.rate+'%':'')+'</p>';
+ h+='<h3>'+esc(t('weekTodos'))+'</h3>'+(w.todos.length?'<ul>'+w.todos.map(x=>'<li>'+esc(x.date)+' '+esc(x.text)+'</li>').join('')+'</ul>':'<p>'+esc(t('none'))+'</p>');
+ h+='<div class="controls"><button type="button" class="primary" id="weekPrint">'+esc(t('printA4'))+'</button><button type="button" id="weekCopy">'+esc(t('copyText'))+'</button></div></section>';
+ $('#main').innerHTML=h;
+ const text=()=>{const L=[t('weekTitle'),t('weekCount')+'：'+w.count];
+  STATUS_KEYS.forEach(k=>{const c=w.status[k];L.push(t(k)+'：'+t('optGood')+' '+c.good+'、'+t('optOk')+' '+c.ok+'、'+t('optLow')+' '+c.low);});
+  L.push(t('weekMeds')+'：'+t('medTaken')+' '+w.meds.taken+'、'+t('medNotYet')+' '+w.meds.not+(w.rate!==null?'｜'+t('weekRate')+' '+w.rate+'%':''));
+  L.push(t('weekTodos')+'：');w.todos.forEach(x=>L.push('- '+x.date+' '+x.text));return L;};
+ $('#weekPrint').onclick=()=>{$('#printArea').innerHTML='<h1>'+esc(t('weekTitle'))+'</h1>'+text().slice(1).map(l=>'<p>'+esc(l)+'</p>').join('');window.print();};
+ $('#weekCopy').onclick=async()=>{try{await navigator.clipboard.writeText(text().join('\n'));toast(t('copied'));}catch(e){toast(t('copyFail'));}};}
+function renderRoster(){const r=state.roster||blankRoster();const dayNames={mon:t('dayMon'),tue:t('dayTue'),wed:t('dayWed'),thu:t('dayThu'),fri:t('dayFri'),sat:t('daySat'),sun:t('daySun')};
+ const shiftNames={morning:t('shiftMorning'),noon:t('shiftNoon'),evening:t('shiftEvening')};
+ let h='<section class="card"><h2>'+esc(t('rosterTitle'))+'</h2><p class="muted">'+esc(t('rosterNote'))+'</p>';
+ h+='<div style="overflow-x:auto"><table class="roster"><thead><tr><th></th>'+ROSTER_SHIFTS.map(sh=>'<th>'+esc(shiftNames[sh])+'</th>').join('')+'</tr></thead><tbody>';
+ ROSTER_DAYS.forEach(d=>{h+='<tr><th>'+esc(dayNames[d])+'</th>'+ROSTER_SHIFTS.map(sh=>'<td><input id="roster-'+d+'-'+sh+'" value="'+esc(r[d][sh])+'" aria-label="'+esc(dayNames[d]+' '+shiftNames[sh])+'"></td>').join('')+'</tr>';});
+ h+='</tbody></table></div><div class="controls" style="margin-top:16px"><button type="button" class="primary" id="rosterSaveBtn">'+esc(t('rosterSave'))+'</button><button type="button" id="rosterPrintBtn">'+esc(t('rosterPrint'))+'</button></div></section>';
+ $('#main').innerHTML=h;
+ const read=()=>{ROSTER_DAYS.forEach(d=>ROSTER_SHIFTS.forEach(sh=>{state.roster[d][sh]=$('#roster-'+d+'-'+sh).value.slice(0,60);}));save();};
+ $('#rosterSaveBtn').onclick=()=>{read();toast(t('saved'));};
+ $('#rosterPrintBtn').onclick=()=>{read();let ph='<h1>'+esc(t('rosterTitle'))+'</h1><table border="1" cellspacing="0" cellpadding="8" style="border-collapse:collapse;font-size:18pt"><tr><th></th>'+ROSTER_SHIFTS.map(sh=>'<th>'+esc(shiftNames[sh])+'</th>').join('')+'</tr>';
+  ROSTER_DAYS.forEach(d=>{ph+='<tr><th>'+esc(dayNames[d])+'</th>'+ROSTER_SHIFTS.map(sh=>'<td>'+esc(state.roster[d][sh]||'')+'</td>').join('')+'</tr>';});
+  $('#printArea').innerHTML=ph+'</table>';window.print();};}
 function renderHistory(){let list=state.entries.slice();
  if(histFilter!=='all')list=list.filter(e=>e.type===histFilter);
  if(histQuery){const q=histQuery.toLowerCase();list=list.filter(e=>JSON.stringify(e).toLowerCase().includes(q));}
  let h='<section class="card"><h2>'+esc(t('historyTitle'))+'</h2><p class="muted">'+esc(t('entriesCount').replace('{n}',state.entries.length))+'</p>';
  h+='<div class="grid grid2"><div><label class="f" for="hq">'+esc(t('searchPh'))+'</label><input id="hq" type="search" value="'+esc(histQuery)+'" placeholder="'+esc(t('searchPh'))+'"></div>';
- h+='<div><label class="f" for="hf">'+esc(t('filterAll'))+'</label><select id="hf">'+[['all',t('filterAll')],['daily',t('tplDaily')],['visit',t('tplVisit')],['clinic',t('tplClinic')]].map(([v,l])=>'<option value="'+v+'"'+(histFilter===v?' selected':'')+'>'+esc(l)+'</option>').join('')+'</select></div></div>';
+ h+='<div><label class="f" for="hf">'+esc(t('filterAll'))+'</label><select id="hf">'+[['all',t('filterAll')]].concat(TEMPLATES.map(k=>[k,t('tpl'+k[0].toUpperCase()+k.slice(1))])).map(([v,l])=>'<option value="'+v+'"'+(histFilter===v?' selected':'')+'>'+esc(l)+'</option>').join('')+'</select></div></div>';
  if(!list.length)h+='<p style="margin-top:16px">'+esc(t('emptyHistory'))+'</p>';
- list.forEach(e=>{h+='<div class="entry"><div class="row"><span><span class="tag">'+esc({daily:t('tplDaily'),visit:t('tplVisit'),clinic:t('tplClinic')}[e.type])+'</span> <b>'+esc(e.elder)+'</b> <span class="muted">'+esc(String(e.datetime).replace('T',' '))+'</span></span>';
+ list.forEach(e=>{h+='<div class="entry"><div class="row"><span><span class="tag">'+esc(t('tpl'+e.type[0].toUpperCase()+e.type.slice(1)))+'</span> <b>'+esc(e.elder)+'</b> <span class="muted">'+esc(String(e.datetime).replace('T',' '))+'</span></span>';
   h+='<span><button type="button" data-view="'+e.id+'">'+esc(t('view'))+'</button> <button type="button" class="danger" data-del="'+e.id+'">'+esc(t('del'))+'</button></span></div>';
   h+='<p class="muted">'+esc(sheetLines(e,prefs.lang).slice(2,4).join('｜'))+'</p></div>';});
  h+='</section>';$('#main').innerHTML=h;
@@ -315,10 +702,16 @@ function renderSettings(){let h='<section class="card"><h2>'+esc(t('settingsTitl
  h+='<label class="btn" for="importFile">'+esc(t('importJson'))+'</label><input id="importFile" type="file" accept=".json,application/json" hidden>';
  h+='<button type="button" id="batchBtn">'+esc(t('batchExport'))+'</button>';
  h+='<button type="button" id="integrityBtn">'+esc(t('integrity'))+'</button></div><div id="integrityOut"></div>';
+ h+='<h3>'+esc(t('encExport'))+'</h3><p class="muted">'+esc(t('encNote'))+'</p><div class="grid grid2">';
+ h+=field(t('encPw'),'enc-pw','','','password');
+ h+=field(t('encPw2'),'enc-pw2','','','password');
+ h+='</div><div class="controls" style="margin-top:12px"><button type="button" class="primary" id="encExportBtn">'+esc(t('encExport'))+'</button>';
+ h+='<label class="btn" for="encImportFile">'+esc(t('encImport'))+'</label><input id="encImportFile" type="file" accept=".json,application/json" hidden></div>';
  h+='<h3>'+esc(t('partnerTitle'))+'</h3><p class="muted">'+esc(t('partnerNote'))+'</p>';
  h+='<div class="controls"><label class="btn" for="partnerFile">'+esc(t('importPartner'))+'</label><input id="partnerFile" type="file" accept=".json,application/json" hidden></div>';
  h+='<a class="linkcard" href="'+CARE_MATE_URL+'" target="_blank" rel="noopener"><b>'+esc(t('openApp'))+'</b><br>'+esc(t('careMateDesc'))+'</a>';
  h+='<a class="linkcard" href="'+MED_CARD_URL+'" target="_blank" rel="noopener"><b>'+esc(t('openApp'))+'</b><br>'+esc(t('medCardDesc'))+'</a>';
+ h+='<a class="linkcard" href="'+HOMEHELPER_URL+'" target="_blank" rel="noopener"><b>'+esc(t('openApp'))+'</b><br>'+esc(t('helperLinkDesc'))+'</a>';
  h+='<h3>'+esc(t('customTitle'))+'</h3><p class="muted">'+esc(t('customNote'))+'</p>';
  h+='<div class="grid grid2"><div><label class="f" for="customName">'+esc(t('customPh'))+'</label><input id="customName" placeholder="'+esc(t('customPh'))+'"></div>';
  h+='<div style="align-self:end"><button type="button" id="addCustomBtn">'+esc(t('addCustom'))+'</button></div></div>';
@@ -329,6 +722,18 @@ function renderSettings(){let h='<section class="card"><h2>'+esc(t('settingsTitl
  h+='<button type="button" class="danger" id="clearAllBtn">'+esc(t('clearAll'))+'</button></div></section>';
  $('#main').innerHTML=h;
  $('#exportBtn').onclick=()=>{if(confirm(t('exportWarn')))download('carehandover-backup.json',JSON.stringify(exportData(state),null,2));};
+ $('#encExportBtn').onclick=async()=>{const pw=$('#enc-pw').value,pw2=$('#enc-pw2').value;
+  if(pw.length<6){toast(t('encPwShort'));return;}
+  if(pw!==pw2){toast(t('encPwMismatch'));return;}
+  try{const enc=await encryptBackup(exportData(state),pw);
+   download('carehandover-backup-encrypted.json',JSON.stringify(enc,null,2));toast(t('encDone'));}
+  catch(e){toast(t('importFail'));}};
+ $('#encImportFile').onchange=ev=>{const f=ev.target.files[0];if(!f)return;const pw=$('#enc-pw').value;
+  if(pw.length<6){toast(t('encPwShort'));return;}
+  f.text().then(async txt=>{try{const obj=await decryptBackup(JSON.parse(txt),pw);
+    const v=validateImport(obj);if(!v)throw new Error('bad');
+    state=v;currentId=state.entries.length?state.entries[0].id:null;save();render();toast(t('importDone'));}
+   catch(e){toast(t('encWrong'));}});};
  $('#batchBtn').onclick=()=>{if(confirm(t('exportWarn')))download('carehandover-all.txt',state.entries.map(e=>sheetLines(e,prefs.lang).join('\n')).join('\n\n---\n\n'),'text/plain');};
  $('#integrityBtn').onclick=()=>{const bad=integrityCheck(state);
   $('#integrityOut').innerHTML='<p class="'+(bad?'warn':'ok')+'">'+esc(bad?t('integrityBad').replace('{n}',bad):t('integrityOk'))+'</p>';};
@@ -351,10 +756,27 @@ function renderSettings(){let h='<section class="card"><h2>'+esc(t('settingsTitl
  const d3=$('#demoBtn3');if(d3)d3.onclick=()=>{state=demoState(prefs.lang);currentId=state.entries[0].id;save();tab='sheet';render();};
  $('#clearAllBtn').onclick=()=>{if(confirm(t('confirmClear'))){state=defaultState();currentId=null;draft=blankEntry('daily');save();render();}};}
 function render(){applyPrefs();renderTabs();
- ({write:renderWrite,sheet:renderSheet,history:renderHistory,emergency:renderEmergency,settings:renderSettings}[tab]||renderWrite)();
+ ({write:renderWrite,sheet:renderSheet,week:renderWeek,roster:renderRoster,history:renderHistory,emergency:renderEmergency,settings:renderSettings}[tab]||renderWrite)();
  const e=currentEntry();if(e){const lines=sheetLines(e,prefs.lang);
   $('#printArea').innerHTML='<h1>'+esc(lines[0])+'</h1>'+lines.slice(1).map(l=>'<p>'+esc(l).replace(/\n/g,'<br>')+'</p>').join('');}}
+function showHashPreview(){if(!location.hash.startsWith('#s='))return false;
+ const e=decodeEntryFromQr(location.hash.slice(3));if(!e)return false;
+ const dlg=$('#dlg');dlg.innerHTML='<h2>'+esc(t('qrTitle'))+'</h2><p class="muted">'+esc(t('qrPreviewNote'))+'</p>'+sheetHtml(e)+'<div class="controls"><button type="button" class="primary" id="hashSaveBtn">'+esc(t('qrSave'))+'</button><button type="button" id="hashCloseBtn">'+esc(t('close'))+'</button></div>';
+ dlg.showModal();
+ $('#hashCloseBtn').onclick=()=>{dlg.close();history.replaceState(null,'',location.pathname+location.search);};
+ $('#hashSaveBtn').onclick=()=>{e.id=uid();state.entries.unshift(e);currentId=e.id;save();dlg.close();
+  history.replaceState(null,'',location.pathname+location.search);tab='sheet';render();toast(t('saved'));};
+ return true;}
+function maybeTodoPopup(){try{const today=new Date().toISOString().slice(0,10);
+ const key='carehandover-todo-popup';if(localStorage.getItem(key)===today)return;
+ const todos=openTodos(state.entries.filter(e=>!e.demo)).slice(0,8);if(!todos.length)return;
+ const dlg=$('#dlg');if(dlg.open)return;
+ dlg.innerHTML='<h2>'+esc(t('todoPopupTitle'))+'</h2><p class="muted">'+esc(t('todoPopupNote'))+'</p><ul>'+todos.map(x=>'<li>'+esc(x.date)+' '+esc(x.text)+'</li>').join('')+'</ul><div class="controls"><button type="button" class="primary" id="todoOkBtn">'+esc(t('todoDismiss'))+'</button><button type="button" id="todoSnoozeBtn">'+esc(t('todoSnooze'))+'</button></div>';
+ dlg.showModal();
+ const done=()=>{localStorage.setItem(key,today);dlg.close();};
+ $('#todoOkBtn').onclick=done;$('#todoSnoozeBtn').onclick=done;}catch(e){}}
 render();
+if(!showHashPreview())maybeTodoPopup();
 /* gentle update check: once a day, offline silent */
 (function(){try{const key='carehandover-update';const rec=JSON.parse(localStorage.getItem(key)||'{}');
  const now=Date.now();if(rec.checked&&now-rec.checked<86400000)return;if(rec.snoozeUntil&&now<rec.snoozeUntil)return;
@@ -377,6 +799,12 @@ if(params.get('autotest')==='1'){const checks=[];const ok=(c,n)=>checks.push((c?
  const p=parsePartnerBackup({elders:[{name:'測試婆婆'}],appointments:[{date:'2099-01-01',hospital:'示範醫院'}],meds:[{name:'示範藥'}]});
  ok(p.elder==='測試婆婆'&&p.nextAppt.includes('2099'),'partner-parse');
  const rt=validateImport(exportData(demo));ok(rt&&rt.entries.length===demo.entries.length,'backup-roundtrip');
+ const short=blankEntry('daily');short.elder='陳婆婆';short.from='大女';short.to='細仔';short.watch='夜晚陪去廁所';
+ ok(!!qrEncode(qrUrlForEntry(short)),'qr-short-encodes');
+ ok(qrEncode('A'.repeat(400))===null,'qr-oversize-null');
+ const dec=decodeEntryFromQr(encodeEntryForQr(short));ok(dec&&dec.elder==='陳婆婆'&&dec.watch.includes('夜晚'),'qr-roundtrip');
+ const wk=weeklySummary(demo.entries);ok(wk.count===2&&wk.rate===67,'weekly-summary');
+ ok(TEMPLATES.length===7,'seven-templates');
  const div=document.createElement('div');div.id='autotest-result';
  div.textContent='AUTOTEST '+checks.filter(c=>c.startsWith('ok:')).length+'/'+checks.length+' :: '+checks.join(' | ');
  document.body.appendChild(div);}

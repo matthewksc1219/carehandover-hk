@@ -1,4 +1,4 @@
-# CareHandover HK v1.0.0
+# CareHandover HK v1.1.0
 
 One clear page for family caregiver handover, visits and clinic appointments:
 who is handing over, how today went, medicine ticked off, what the next shift
@@ -21,8 +21,11 @@ and is **never uploaded**.
 3. Tap "Make one page": print A4 large print, copy the text to send yourself, or listen.
 
 ## Features
-Three one-page templates, gentle state notes, medicine tick-off, one-tap
-print/copy/read-aloud, searchable history (advanced mode), import of CareMate /
+Seven one-page templates (daily, visit, clinic, first day home, night,
+domestic helper, after care-home visit), gentle state notes, medicine tick-off,
+one-tap print/copy/read-aloud, QR relay preview + system share, AES-GCM
+encrypted backup export/import, week summary and duty roster (advanced mode),
+Cantonese voice input, to-do follow-up reminder, searchable history, import of CareMate /
 Elder Med Card backups (manual, not live sync), emergency contact card
 (182183 / 999, wallet-card print), simple + advanced modes, Traditional /
 Simplified Chinese + English, three font sizes, high contrast, reduced motion,
