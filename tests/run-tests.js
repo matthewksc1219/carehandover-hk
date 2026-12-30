@@ -1470,6 +1470,42 @@ ok(A.exportSingleElder(twoState, 'nope') === null && A.mergeSingleElder(twoState
   ok(A.I18N['zh-HK'].selfCare5.includes('182183'),
     'self-care tip includes 182183 hotline');
 
+
+  // v2.9 stronger encrypted backup (OWASP 600k) + legacy compatibility
+  ok(enc.iterations===600000 && A.BACKUP_ITERATIONS===600000,
+    'new encrypted backup uses 600k PBKDF2 iterations');
+  ok(A.BACKUP_MIN_PASSWORD===8,'new backup password minimum is 8');
+  ok(langs.every(l=>A.I18N[l].encPw.includes('8')
+    &&A.I18N[l].encPwShort.includes('8')),'password hint says 8 in all langs');
+  for(const bad of [1,99999,2000001,1.5,'600000']){
+    let caught=false;
+    try{ await A.decryptBackup(Object.assign({},enc,{iterations:bad}),
+      'correct-horse-1'); }catch(e){ caught=true; }
+    ok(caught,'weak/absurd kdf iterations rejected: '+bad);
+  }
+  let shortSalt=false;
+  try{ await A.decryptBackup(Object.assign({},enc,
+    {salt:Buffer.from('short').toString('base64')}),'correct-horse-1');
+  }catch(e){ shortSalt=true; }
+  ok(shortSalt,'short salt rejected');
+  // legacy v2.8 file: 150k iterations, 6-char password still decrypts
+  const legacySalt=crypto.getRandomValues(new Uint8Array(16));
+  const legacyIv=crypto.getRandomValues(new Uint8Array(12));
+  const km=await crypto.subtle.importKey('raw',
+    new TextEncoder().encode('abc123'),'PBKDF2',false,['deriveKey']);
+  const lk=await crypto.subtle.deriveKey({name:'PBKDF2',salt:legacySalt,
+    iterations:150000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},
+    false,['encrypt','decrypt']);
+  const ldata=await crypto.subtle.encrypt({name:'AES-GCM',iv:legacyIv},lk,
+    new TextEncoder().encode(JSON.stringify(A.exportData(demo))));
+  const b64=u8=>Buffer.from(u8).toString('base64');
+  const legacy={app:'CareHandoverHK',encrypted:true,version:1,
+    kdf:'PBKDF2-SHA256',iterations:150000,salt:b64(legacySalt),
+    iv:b64(legacyIv),data:b64(new Uint8Array(ldata))};
+  const legacyBack=await A.decryptBackup(legacy,'abc123');
+  ok(A.validateImport(legacyBack).entries.length===demo.entries.length,
+    'legacy 150k backup with 6-char password still decrypts');
+
   console.log(`\n${pass}/${pass + fail} unit tests passed`);
   process.exit(fail ? 1 : 0);
 })();

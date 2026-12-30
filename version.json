@@ -1,10 +1,10 @@
 {
- "version": "2.8.0",
- "released": "2026-12-20",
+ "version": "2.9.0",
+ "released": "2026-12-30",
  "url": "https://github.com/matthewksc1219/carehandover-hk",
  "notes": {
-  "zh-Hant": "v2.8：家人感謝卡（分工一覽一撳生成感謝文字／大字卡，複製去 WhatsApp 或列印，唔排名）、照顧者自我照顧提示（開啟溫和輪換休息／飲水／替更／182183，可關閉或唔再顯示，唔做診斷）、安心藥卡連結更新去 Pages。",
-  "zh-Hans": "v2.8：家人感谢卡（分工一览一按生成感谢文字／大字卡，复制去 WhatsApp 或列印，不排名）、照顾者自我照顾提示（开启温和轮换休息／喝水／替班／182183，可关闭或不再显示，不做诊断）、安心药卡链接更新去 Pages。",
-  "en": "v2.8: family thank-you cards (one tap from sharing-at-a-glance to copy text for WhatsApp or print a large-print card, never ranked); gentle carer self-care reminders on opening (rest, water, asking for a shift, 182183; dismiss or never show, no diagnosis); Elder Med Card link updated to its Pages site."
+  "zh-Hant": "v2.9：加密備份加強——新備份用 PBKDF2-SHA256 600,000 次（跟 OWASP 建議）加 AES-GCM、密碼最少 8 字元；舊備份（150,000 次、6 字密碼）照樣匯入；參數太弱或異常嘅檔案會拒收，唔改現有資料。",
+  "zh-Hans": "v2.9：加密备份加强——新备份用 PBKDF2-SHA256 600,000 次（跟 OWASP 建议）加 AES-GCM、密码最少 8 字元；旧备份（150,000 次、6 字密码）照样汇入；参数太弱或异常的档案会拒收，不改现有资料。",
+  "en": "v2.9: stronger encrypted backups — new backups use PBKDF2-SHA256 with 600,000 iterations (OWASP recommendation) plus AES-GCM, password at least 8 characters; older backups (150,000 iterations, 6-character passwords) still import; files with weak or absurd parameters are rejected without changing existing data."
  }
 }
